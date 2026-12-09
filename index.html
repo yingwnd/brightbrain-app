@@ -177,7 +177,7 @@
         <div class="flex items-start justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-slate-900">ลงทะเบียนรหัสเล่ม & กรอกคะแนน</h2>
-            <p class="text-xs text-slate-500 mt-0.5">รหัส 1 เล่ม ผูกสิทธิ์ได้ 1 บัญชี LINE และแก้ไขคะแนนย้อนหลังได้เฉพาะเจ้าของบัญชีเดิม</p>
+            <p class="text-xs text-slate-500 mt-0.5">รหัส 1 เล่ม ผูกสิทธิ์ได้ 1 บัญชี LINE และแก้ไขคะแนนย้อนหลังได้สูงสุด 1 ครั้งเท่านั้น</p>
           </div>
           <span id="entryModeBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-700 shrink-0">บันทึกใหม่</span>
         </div>
@@ -186,12 +186,12 @@
         <div class="space-y-2">
           <label for="serialInput" class="block text-sm font-semibold text-slate-800">รหัสประจำเล่ม (Serial Code)</label>
           <div class="flex gap-2">
-            <input id="serialInput" type="text" placeholder="เช่น BB-CU01-48K9" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="serialInput" type="text" placeholder="เช่น BB-CU01-XXXX" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             <button id="btnCheckSerial" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition shrink-0">ตรวจสอบ</button>
           </div>
 
-          <!-- Quick Test Serial Chips -->
-          <div class="flex flex-wrap items-center gap-1.5 pt-1">
+          <!-- Quick Test Serial Chips (Hidden in Production) -->
+          <div class="hidden flex flex-wrap items-center gap-1.5 pt-1">
             <span class="text-xs text-slate-500">ลองกดรหัสตัวอย่าง:</span>
             <button data-sample="BB-CU03-92M4" type="button" class="sample-serial px-2 py-1 rounded-md bg-pink-50 text-pink-700 border border-pink-200 text-xs font-mono hover:bg-pink-100">BB-CU03-92M4 (ใหม่)</button>
             <button data-sample="BB-KU02-55P8" type="button" class="sample-serial px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-mono hover:bg-emerald-100">BB-KU02-55P8 (ใหม่)</button>
@@ -344,11 +344,11 @@
       filter: 'all',
       chartType: 'radar',
       attempts: loadAttempts(),
-      currentSerial: 'BB-CU03-92M4',
+      currentSerial: '',
       currentBookMax: { ...BOOK_TEMPLATES.CU.max },
       currentScores: { s1: 4, s2: 3, s3: 2, s4: 4, s5: 3, s6: 3, s7: 2, s8: 2 },
       currentSeries: 'chula',
-      currentTitle: 'สาธิตจุฬาฯ ชุดที่ 3',
+      currentTitle: 'กรุณาสแกน QR หรือกรอกรหัสประจำเล่ม',
       isLockedByOther: false,
       isEditMode: false
     };
@@ -409,7 +409,96 @@
       };
     }
 
-    function inspectSerial(serial) {
+    async function inspectSerial(serial) {
+      const cleanRaw = String(serial || '').trim().toUpperCase();
+      if (!cleanRaw) {
+        const statusBox = document.getElementById('serialStatusBox');
+        statusBox.className = 'rounded-xl p-3 text-sm bg-slate-50 border border-slate-200 text-slate-700';
+        statusBox.textContent = 'กรุณากรอกรหัสประจำเล่ม (Serial Code) หรือสแกน QR Code จากในเล่ม';
+        statusBox.classList.remove('hidden');
+        return;
+      }
+      if (window.BB_LIVE && window.BB_LIVE.isLiveBackend) {
+        const statusBox = document.getElementById('serialStatusBox');
+        const badge = document.getElementById('entryModeBadge');
+        const saveBtn = document.getElementById('btnSaveScore');
+        const saveText = document.getElementById('btnSaveText');
+        try {
+          const res = await window.BB_LIVE.checkSerialLive(cleanRaw);
+          const bk = res.book || {};
+          state.currentSerial = res.serial;
+          state.currentSeries = bk.series || 'chula';
+          state.currentTitle = bk.title || bk.book_code || cleanRaw;
+          state.currentBookMax = {
+            s1: bk.s1_max || 0, s2: bk.s2_max || 0, s3: bk.s3_max || 0, s4: bk.s4_max || 0,
+            s5: bk.s5_max || 0, s6: bk.s6_max || 0, s7: bk.s7_max || 0, s8: bk.s8_max || 0
+          };
+          if (res.isOwnedByOther) {
+            state.isLockedByOther = true;
+            state.isEditMode = false;
+            statusBox.className = 'rounded-xl p-3 text-sm bg-rose-50 border border-rose-200 text-rose-800';
+            statusBox.textContent = `รหัส ${res.serial} ถูกลงทะเบียนกับบัญชี LINE อื่นแล้ว ไม่สามารถใช้ซ้ำได้ค่ะ`;
+            statusBox.classList.remove('hidden');
+            badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 shrink-0';
+            badge.textContent = 'ไม่มีสิทธิ์แก้ไข';
+            saveBtn.disabled = true;
+            saveBtn.classList.add('opacity-50', 'cursor-not-allowed');
+          } else if (res.existingAttempt) {
+            const ex = res.existingAttempt;
+            state.isLockedByOther = false;
+            state.isEditMode = true;
+            state.currentScores = {
+              s1: ex.s1_score || 0, s2: ex.s2_score || 0, s3: ex.s3_score || 0, s4: ex.s4_score || 0,
+              s5: ex.s5_score || 0, s6: ex.s6_score || 0, s7: ex.s7_score || 0, s8: ex.s8_score || 0
+            };
+            if ((ex.edit_count || 0) >= 1) {
+              state.isLockedByOther = true;
+              statusBox.className = 'rounded-xl p-3 text-sm bg-rose-50 border border-rose-200 text-rose-800';
+              statusBox.textContent = `รหัส ${res.serial} ใช้สิทธิ์แก้ไขคะแนนครบ 1 ครั้งแล้ว ไม่สามารถแก้ไขเพิ่มเติมได้ค่ะ`;
+              statusBox.classList.remove('hidden');
+              badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 shrink-0';
+              badge.textContent = 'ครบสิทธิ์แก้ไขแล้ว';
+              saveBtn.disabled = true;
+              saveBtn.classList.add('opacity-50', 'cursor-not-allowed');
+              if (saveText) saveText.textContent = 'ใช้สิทธิ์แก้ไขครบ 1 ครั้งแล้ว';
+            } else {
+              statusBox.className = 'rounded-xl p-3 text-sm bg-amber-50 border border-amber-200 text-amber-900';
+              statusBox.textContent = `พบข้อมูลเดิมของบัญชีคุณ — สามารถแก้ไขคะแนนได้อีก 1 ครั้งเท่านั้น (กรุณาตรวจสอบให้ถูกต้องก่อนกดบันทึก)`;
+              statusBox.classList.remove('hidden');
+              badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 shrink-0';
+              badge.textContent = 'แก้ไขได้ 1 ครั้ง';
+              saveBtn.disabled = false;
+              saveBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+              if (saveText) saveText.textContent = 'บันทึกการแก้ไข (ใช้สิทธิ์ 1 ครั้ง)';
+            }
+          } else {
+            state.isLockedByOther = false;
+            state.isEditMode = false;
+            const initScores = {};
+            SKILLS.forEach(s => { initScores[s.key] = 0; });
+            state.currentScores = initScores;
+            statusBox.className = 'rounded-xl p-3 text-sm bg-emerald-50 border border-emerald-200 text-emerald-800';
+            statusBox.textContent = `รหัส ${res.serial} พร้อมใช้งาน! เมื่อบันทึกแล้วระบบจะผูกสิทธิ์กับบัญชี LINE ของคุณทันที (แก้ไขย้อนหลังได้ 1 ครั้ง)`;
+            statusBox.classList.remove('hidden');
+            badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-700 shrink-0';
+            badge.textContent = 'ลงทะเบียนใหม่';
+            saveBtn.disabled = false;
+            saveBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            if (saveText) saveText.textContent = 'บันทึกคะแนนและดูกราฟวิเคราะห์';
+          }
+        } catch (err) {
+          state.isLockedByOther = true;
+          statusBox.className = 'rounded-xl p-3 text-sm bg-rose-50 border border-rose-200 text-rose-800';
+          statusBox.textContent = err.message || 'ไม่พบรหัสหนังสือนี้ในระบบ กรุณาตรวจสอบอีกครั้งค่ะ';
+          statusBox.classList.remove('hidden');
+          badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 shrink-0';
+          badge.textContent = 'รหัสไม่ถูกต้อง';
+          saveBtn.disabled = true;
+          saveBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+        renderEntryForm();
+        return;
+      }
       const clean = serial.trim().toUpperCase();
       const parsed = parseSerial(clean);
       state.currentSerial = parsed.serial;
@@ -881,9 +970,30 @@
       });
     });
 
-    document.getElementById('scoreForm').addEventListener('submit', e => {
+    document.getElementById('scoreForm').addEventListener('submit', async e => {
       e.preventDefault();
       if (state.isLockedByOther) return;
+      if (!state.currentSerial) {
+        showToast('กรุณากรอกและตรวจสอบรหัสประจำเล่มก่อนบันทึกค่ะ');
+        return;
+      }
+      if (window.BB_LIVE && window.BB_LIVE.isLiveBackend) {
+        const saveBtn = document.getElementById('btnSaveScore');
+        saveBtn.disabled = true;
+        try {
+          const res = await window.BB_LIVE.saveScoreLive(state.currentSerial, state.currentScores);
+          await window.BB_LIVE.init();
+          showToast(res.mode === 'updated'
+            ? 'แก้ไขคะแนนสำเร็จ! (ใช้สิทธิ์แก้ไขครบ 1 ครั้งแล้ว)'
+            : 'บันทึกและผูกสิทธิ์สำเร็จ! (แก้ไขย้อนหลังได้อีก 1 ครั้ง)');
+          switchTab('dashboard');
+        } catch (err) {
+          showToast(err.message || 'บันทึกคะแนนไม่สำเร็จ');
+        } finally {
+          saveBtn.disabled = false;
+        }
+        return;
+      }
 
       const now = new Date();
       const stamp = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
@@ -1008,6 +1118,29 @@
       } else if (tabParam && typeof switchTab === 'function') {
         switchTab(tabParam);
       }
+    },
+    async checkSerialLive(serial) {
+      const headers = { 'x-bb-client-id': this.clientId };
+      if (this.idToken) headers['Authorization'] = 'Bearer ' + this.idToken;
+      const r = await fetch(CONFIG.API_BASE + '/api/check-serial?code=' + encodeURIComponent(serial), { headers });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'ไม่พบรหัสหนังสือนี้ในระบบ');
+      return data;
+    },
+    async saveScoreLive(serial, scores) {
+      const headers = {
+        'Content-Type': 'application/json',
+        'x-bb-client-id': this.clientId
+      };
+      if (this.idToken) headers['Authorization'] = 'Bearer ' + this.idToken;
+      const r = await fetch(CONFIG.API_BASE + '/api/save-score', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ idToken: this.idToken, serialCode: serial, scores })
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'บันทึกคะแนนไม่สำเร็จ');
+      return data;
     }
   };
   window.addEventListener('DOMContentLoaded', () => window.BB_LIVE.init());
