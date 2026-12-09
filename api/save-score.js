@@ -36,8 +36,8 @@ module.exports = async (req, res) => {
       .eq('serial_code', cleanSerial)
       .maybeSingle();
 
-    if (existing && existing.edit_count >= 5) {
-      return res.status(403).json({ error: 'แก้ไขคะแนนครบจำนวนครั้งที่กำหนดแล้วค่ะ' });
+    if (existing && existing.edit_count >= 1) {
+      return res.status(403).json({ error: 'รหัสนี้ใช้สิทธิ์แก้ไขคะแนนครบ 1 ครั้งแล้ว ไม่สามารถแก้ไขเพิ่มเติมได้ค่ะ' });
     }
 
     const tpl = serialRow.book_templates;
@@ -62,7 +62,7 @@ module.exports = async (req, res) => {
       .upsert(payload, { onConflict: 'serial_code' });
 
     if (saveErr) throw saveErr;
-    return res.status(200).json({ ok: true, mode: existing ? 'updated' : 'created' });
+    return res.status(200).json({ ok: true, mode: existing ? 'updated' : 'created', editCount: payload.edit_count });
   } catch (err) {
     return res.status(400).json({ error: err.message });
   }
