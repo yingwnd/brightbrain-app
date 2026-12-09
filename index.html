@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrightBrain LINE LIFF — บันทึกคะแนน & วิเคราะห์ 8 ทักษะ ป.1</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+      background-color: #f3f6fb;
+      color: #1e293b;
+    }
+    .tab-active {
+      background-color: #06c755;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(6, 199, 85, 0.25);
+    }
+    .chart-tab-active {
+      background-color: #1e293b;
+      color: #ffffff;
+    }
+    input[type="range"] {
+      accent-color: #2563eb;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-10">
+  <!-- Top LINE LIFF Header -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- BrightBrain Mini SVG Logo -->
+        <div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 40 40" class="w-7 h-7" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 29 C12 27, 17 28, 20 31 C23 28, 28 27, 32 29 L32 34 C28 32, 23 33, 20 36 C17 33, 12 32, 8 34 Z" fill="#93c5fd" stroke="#1e3a8a" stroke-width="1.5"/>
+            <circle cx="20" cy="17" r="9" fill="#fde047" stroke="#1e3a8a" stroke-width="1.6"/>
+            <path d="M13 13 C12 8, 28 8, 27 13" fill="#7dd3fc" stroke="#1e3a8a" stroke-width="1.5"/>
+            <path d="M17 25 L23 25 L22 28 L18 28 Z" fill="#cbd5e1" stroke="#1e3a8a" stroke-width="1.4"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold text-slate-900 truncate">BrightBrain Analytics</h1>
+            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-100 text-emerald-700 shrink-0">LINE LIFF</span>
+          </div>
+          <p class="text-xs text-slate-500 truncate">ผู้ใช้งาน: <span id="currentUserLabel" class="font-medium text-slate-700">คุณแม่น้องปกป้อง (ID: U8f2a...91c)</span></p>
+        </div>
+      </div>
+
+      <!-- Account Switcher for Testing Anti-Resale Lock -->
+      <button id="btnSwitchAccount" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center gap-1.5 shrink-0 transition">
+        <i data-lucide="user-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+        <span>สลับบัญชีทดสอบ</span>
+      </button>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <div class="max-w-3xl mx-auto px-4 pb-3">
+      <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+        <button id="tabDashboardBtn" type="button" class="tab-active py-2 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span>ผลวิเคราะห์ 8 ทักษะ</span>
+        </button>
+        <button id="tabEntryBtn" type="button" class="py-2 px-3 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2 transition">
+          <i data-lucide="edit-3" class="w-4 h-4"></i>
+          <span>กรอก / แก้ไขคะแนน</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[90%] bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastMsg">บันทึกคะแนนเรียบร้อยแล้ว</span>
+  </div>
+
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+    <section id="viewDashboard" class="space-y-5">
+      <!-- Filter + Child Header -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <p class="text-xs text-slate-500">โปรไฟล์นักเรียน</p>
+          <p class="text-base font-bold text-slate-900">น้องปกป้อง (วัย 5 ปี 4 เดือน) • <span id="filteredCountText" class="text-sky-600 font-semibold">3 ชุดที่บันทึกแล้ว</span></p>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button data-filter="all" type="button" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition">ทั้งหมด</button>
+          <button data-filter="chula" type="button" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-pink-50 text-pink-700 border border-pink-200 hover:bg-pink-100 transition">จุฬาฯ</button>
+          <button data-filter="kaset" type="button" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">เกษตรฯ</button>
+          <button data-filter="skyblue" type="button" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition">แยกสกิล</button>
+        </div>
+      </div>
+
+      <!-- KPI Strip (4 Metrics) -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">ทำไปทั้งหมด</p>
+          <p class="text-2xl font-bold text-slate-900 mt-1"><span id="kpiTotalQ">0</span> <span class="text-sm font-normal text-slate-500">ข้อ</span></p>
+          <p id="kpiTotalSets" class="text-[11px] text-slate-500 mt-0.5">จาก 0 ชุดฝึก</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">ตอบถูกสะสม</p>
+          <p class="text-2xl font-bold text-emerald-600 mt-1"><span id="kpiTotalCorrect">0</span> <span class="text-sm font-normal text-slate-500">ข้อ</span></p>
+          <p id="kpiAccuracy" class="text-[11px] font-semibold text-emerald-700 mt-0.5">ความแม่นยำ 0%</p>
+        </div>
+        <div class="bg-pink-50/70 rounded-2xl p-3.5 border border-pink-200 shadow-sm">
+          <p class="text-xs text-pink-800 font-semibold">ความพร้อม สาธิตจุฬาฯ</p>
+          <p class="text-2xl font-bold text-pink-600 mt-1"><span id="kpiChulaReady">0</span>%</p>
+          <p id="kpiChulaBadge" class="text-[11px] text-pink-700 mt-0.5">กำลังประเมิน</p>
+        </div>
+        <div class="bg-emerald-50/70 rounded-2xl p-3.5 border border-emerald-200 shadow-sm">
+          <p class="text-xs text-emerald-800 font-semibold">ความพร้อม สาธิตเกษตรฯ</p>
+          <p class="text-2xl font-bold text-emerald-600 mt-1"><span id="kpiKasetReady">0</span>%</p>
+          <p id="kpiKasetBadge" class="text-[11px] text-emerald-700 mt-0.5">กำลังประเมิน</p>
+        </div>
+      </div>
+
+      <!-- Multi-View Charts Card -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">กราฟวิเคราะห์ความพร้อม 8 ทักษะ</h2>
+            <p class="text-xs text-slate-500">สลับมุมมองกราฟได้ 3 รูปแบบ (เทียบเกณฑ์พร้อมสอบ 80%)</p>
+          </div>
+          <div class="flex gap-1.5 bg-slate-100 p-1 rounded-xl self-start">
+            <button data-chart="radar" type="button" class="chart-tab-btn chart-tab-active px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">เรดาร์ 8 ด้าน</button>
+            <button data-chart="bar" type="button" class="chart-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition">แท่งจุดแข็ง-อ่อน</button>
+            <button data-chart="trend" type="button" class="chart-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition">เส้นพัฒนาการ</button>
+          </div>
+        </div>
+
+        <!-- Fixed Height Chart Container -->
+        <div class="relative h-72 w-full">
+          <canvas id="mainChart"></canvas>
+        </div>
+
+        <!-- Skill Breakdown Pills -->
+        <div id="skillGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100"></div>
+      </div>
+
+      <!-- Smart Recommendation Card -->
+      <div id="recoCard" class="bg-gradient-to-r from-sky-50 to-indigo-50 rounded-2xl p-4 border border-sky-200 shadow-sm space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-sky-600"></i>
+            <h3 class="text-sm font-bold text-slate-900">คำแนะนำเฉพาะบุคคลจากระบบ</h3>
+          </div>
+          <button id="btnOpenFlexPreview" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-xs font-semibold text-sky-700 hover:bg-sky-100 transition flex items-center gap-1">
+            <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+            <span>ดูตัวอย่างการ์ดในแชท LINE</span>
+          </button>
+        </div>
+        <p id="recoText" class="text-sm text-slate-700 leading-relaxed"></p>
+      </div>
+
+      <!-- Attempt History Table -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-900">ประวัติชุดข้อสอบที่บันทึกไว้</h3>
+          <span class="text-xs text-slate-500">แก้คะแนนได้เฉพาะบัญชีเจ้าของรหัส</span>
+        </div>
+        <div id="historyList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: SCORE ENTRY ==================== -->
+    <section id="viewEntry" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">ลงทะเบียนรหัสเล่ม & กรอกคะแนน</h2>
+            <p class="text-xs text-slate-500 mt-0.5">รหัส 1 เล่ม ผูกสิทธิ์ได้ 1 บัญชี LINE และแก้ไขคะแนนย้อนหลังได้เฉพาะเจ้าของบัญชีเดิม</p>
+          </div>
+          <span id="entryModeBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-700 shrink-0">บันทึกใหม่</span>
+        </div>
+
+        <!-- Serial Code Input -->
+        <div class="space-y-2">
+          <label for="serialInput" class="block text-sm font-semibold text-slate-800">รหัสประจำเล่ม (Serial Code)</label>
+          <div class="flex gap-2">
+            <input id="serialInput" type="text" placeholder="เช่น BB-CU01-48K9" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button id="btnCheckSerial" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition shrink-0">ตรวจสอบ</button>
+          </div>
+
+          <!-- Quick Test Serial Chips -->
+          <div class="flex flex-wrap items-center gap-1.5 pt-1">
+            <span class="text-xs text-slate-500">ลองกดรหัสตัวอย่าง:</span>
+            <button data-sample="BB-CU03-92M4" type="button" class="sample-serial px-2 py-1 rounded-md bg-pink-50 text-pink-700 border border-pink-200 text-xs font-mono hover:bg-pink-100">BB-CU03-92M4 (ใหม่)</button>
+            <button data-sample="BB-KU02-55P8" type="button" class="sample-serial px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-mono hover:bg-emerald-100">BB-KU02-55P8 (ใหม่)</button>
+            <button data-sample="BB-CU01-48K9" type="button" class="sample-serial px-2 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-xs font-mono hover:bg-amber-100">BB-CU01-48K9 (แก้ของเดิม)</button>
+            <button data-sample="BB-CU01-LOCKED" type="button" class="sample-serial px-2 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-xs font-mono hover:bg-rose-100">BB-CU01-LOCKED (บัญชีอื่นใช้แล้ว)</button>
+          </div>
+        </div>
+
+        <!-- Lock / Book Info Status Alert -->
+        <div id="serialStatusBox" class="rounded-xl p-3 text-sm hidden"></div>
+
+        <!-- Score Inputs Container -->
+        <form id="scoreForm" class="space-y-4">
+          <div class="flex items-center justify-between bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <div>
+              <p id="detectedBookName" class="text-sm font-bold text-slate-900">แนวข้อสอบสาธิตจุฬาฯ ชุดที่ 3 (Pink)</p>
+              <p id="detectedBookMeta" class="text-xs text-slate-500">รวม 30 ข้อ • แบ่ง 8 ทักษะ</p>
+            </div>
+            <div class="text-right">
+              <p class="text-xs text-slate-500">คะแนนรวม</p>
+              <p class="text-xl font-bold text-emerald-600"><span id="liveTotalScore">0</span> / <span id="liveMaxScore">30</span></p>
+            </div>
+          </div>
+
+          <div id="skillInputsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+          <div class="flex gap-2.5 pt-2">
+            <button id="btnSaveScore" type="submit" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span id="btnSaveText">บันทึกคะแนนและดูกราฟวิเคราะห์</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- LINE Flex Message Preview Modal -->
+  <div id="flexModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#8cabd9] rounded-2xl max-w-sm w-full p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between text-slate-900">
+        <span class="text-xs font-bold uppercase tracking-wide bg-white/80 px-2.5 py-1 rounded-full">ตัวอย่าง LINE Flex Message ในแชท</span>
+        <button id="btnCloseFlexModal" type="button" class="w-7 h-7 rounded-full bg-white/90 flex items-center justify-center hover:bg-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <!-- Simulated LINE Flex Card -->
+      <div class="bg-white rounded-2xl overflow-hidden shadow-md border border-slate-200">
+        <div class="bg-emerald-600 px-4 py-3 text-white">
+          <p class="text-[11px] opacity-90">BrightBrain Report • น้องปกป้อง</p>
+          <p class="text-base font-bold">สรุปผลความพร้อมสอบ ป.1</p>
+        </div>
+        <div class="p-4 space-y-3 text-sm">
+          <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+            <span class="text-slate-500">ทำสะสมแล้ว</span>
+            <span id="flexTotalText" class="font-bold text-slate-900">100 ข้อ (ถูก 78 ข้อ • 78%)</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-center">
+            <div class="bg-pink-50 rounded-xl p-2">
+              <p class="text-[11px] text-pink-700">ความพร้อมจุฬาฯ</p>
+              <p id="flexChulaText" class="text-lg font-bold text-pink-600">79%</p>
+            </div>
+            <div class="bg-emerald-50 rounded-xl p-2">
+              <p class="text-[11px] text-emerald-700">ความพร้อมเกษตรฯ</p>
+              <p id="flexKasetText" class="text-lg font-bold text-emerald-600">76%</p>
+            </div>
+          </div>
+          <p id="flexWeakText" class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg"></p>
+          <button id="btnFlexOpenDash" type="button" class="w-full py-2 rounded-xl bg-emerald-600 text-white font-semibold text-xs">เปิดดูกราฟเต็มรูปแบบ (LIFF)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SKILLS = [
+      { key: 's1', code: 'S1', name: 'สังเกต & มิติสัมพันธ์' },
+      { key: 's2', code: 'S2', name: 'อนุกรม & ตรรกะ' },
+      { key: 's3', code: 'S3', name: 'ความสัมพันธ์ & อุปมา' },
+      { key: 's4', code: 'S4', name: 'โค้ดดิ้ง & เชิงคำนวณ' },
+      { key: 's5', code: 'S5', name: 'คณิตศาสตร์ & แก้ปัญหา' },
+      { key: 's6', code: 'S6', name: 'การฟัง & ทำตามคำสั่ง' },
+      { key: 's7', code: 'S7', name: 'ภาษาไทยพื้นฐาน' },
+      { key: 's8', code: 'S8', name: 'ความรู้รอบตัว & EQ' }
+    ];
+
+    const BOOK_TEMPLATES = {
+      CU: {
+        series: 'chula',
+        label: 'แนวข้อสอบสาธิตจุฬาฯ (Pink)',
+        max: { s1: 5, s2: 4, s3: 3, s4: 5, s5: 4, s6: 4, s7: 2, s8: 3 }
+      },
+      KU: {
+        series: 'kaset',
+        label: 'แนวข้อสอบสาธิตเกษตรฯ (Green)',
+        max: { s1: 5, s2: 4, s3: 5, s4: 2, s5: 7, s6: 5, s7: 6, s8: 6 }
+      },
+      FD: {
+        series: 'skyblue',
+        label: 'ชุดปูพื้นฐาน Foundation (SkyBlue)',
+        max: { s1: 4, s2: 4, s3: 4, s4: 4, s5: 4, s6: 4, s7: 3, s8: 3 }
+      }
+    };
+
+    const ACCOUNTS = [
+      { id: 'U8f2a...91c', label: 'คุณแม่น้องปกป้อง (ID: U8f2a...91c)' },
+      { id: 'U99b1...44e', label: 'บัญชีผู้ใช้อื่น (ID: U99b1...44e)' }
+    ];
+
+    const DEFAULT_ATTEMPTS = [
+      {
+        serial: 'BB-CU01-48K9',
+        title: 'สาธิตจุฬาฯ ชุดที่ 1',
+        series: 'chula',
+        ownerId: 'U8f2a...91c',
+        date: '2026-12-01',
+        updatedAt: '2026-12-01 19:20',
+        scores: { s1: 4, s2: 3, s3: 3, s4: 3, s5: 3, s6: 3, s7: 2, s8: 2 },
+        max:    { s1: 5, s2: 4, s3: 3, s4: 5, s5: 4, s6: 4, s7: 2, s8: 3 }
+      },
+      {
+        serial: 'BB-KU01-73M5',
+        title: 'สาธิตเกษตรฯ ชุดที่ 1',
+        series: 'kaset',
+        ownerId: 'U8f2a...91c',
+        date: '2026-12-04',
+        updatedAt: '2026-12-04 20:05',
+        scores: { s1: 4, s2: 3, s3: 4, s4: 1, s5: 6, s6: 4, s7: 4, s8: 5 },
+        max:    { s1: 5, s2: 4, s3: 5, s4: 2, s5: 7, s6: 5, s7: 6, s8: 6 }
+      },
+      {
+        serial: 'BB-CU02-61T2',
+        title: 'สาธิตจุฬาฯ ชุดที่ 2',
+        series: 'chula',
+        ownerId: 'U8f2a...91c',
+        date: '2026-12-07',
+        updatedAt: '2026-12-07 18:45',
+        scores: { s1: 5, s2: 4, s3: 2, s4: 3, s5: 4, s6: 4, s7: 2, s8: 3 },
+        max:    { s1: 5, s2: 4, s3: 3, s4: 5, s5: 4, s6: 4, s7: 2, s8: 3 }
+      }
+    ];
+
+    const LOCKED_EXTERNAL_SERIALS = {
+      'BB-CU01-LOCKED': 'U77x0...12a'
+    };
+
+    let state = {
+      accountIndex: 0,
+      activeTab: 'dashboard',
+      filter: 'all',
+      chartType: 'radar',
+      attempts: loadAttempts(),
+      currentSerial: 'BB-CU03-92M4',
+      currentBookMax: { ...BOOK_TEMPLATES.CU.max },
+      currentScores: { s1: 4, s2: 3, s3: 2, s4: 4, s5: 3, s6: 3, s7: 2, s8: 2 },
+      currentSeries: 'chula',
+      currentTitle: 'สาธิตจุฬาฯ ชุดที่ 3',
+      isLockedByOther: false,
+      isEditMode: false
+    };
+
+    let chartInstance = null;
+
+    function loadAttempts() {
+      try {
+        const raw = localStorage.getItem('bb_liff_attempts_v1');
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_ATTEMPTS));
+    }
+
+    function saveAttempts() {
+      try {
+        localStorage.setItem('bb_liff_attempts_v1', JSON.stringify(state.attempts));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastMsg').textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3000);
+    }
+
+    function currentUser() {
+      return ACCOUNTS[state.accountIndex];
+    }
+
+    function parseSerial(serial) {
+      const clean = serial.trim().toUpperCase();
+      const cuMatch = clean.match(/^BB-CU(\d{2})-/);
+      if (cuMatch) {
+        return {
+          serial: clean,
+          series: 'chula',
+          title: `สาธิตจุฬาฯ ชุดที่ ${parseInt(cuMatch[1], 10)}`,
+          max: { ...BOOK_TEMPLATES.CU.max }
+        };
+      }
+      const kuMatch = clean.match(/^BB-KU(\d{2})-/);
+      if (kuMatch) {
+        return {
+          serial: clean,
+          series: 'kaset',
+          title: `สาธิตเกษตรฯ ชุดที่ ${parseInt(kuMatch[1], 10)}`,
+          max: { ...BOOK_TEMPLATES.KU.max }
+        };
+      }
+      return {
+        serial: clean || 'BB-FD01-10A1',
+        series: 'skyblue',
+        title: 'ชุดปูพื้นฐาน Foundation',
+        max: { ...BOOK_TEMPLATES.FD.max }
+      };
+    }
+
+    function inspectSerial(serial) {
+      const clean = serial.trim().toUpperCase();
+      const parsed = parseSerial(clean);
+      state.currentSerial = parsed.serial;
+      state.currentSeries = parsed.series;
+      state.currentTitle = parsed.title;
+      state.currentBookMax = parsed.max;
+
+      const userId = currentUser().id;
+      const existing = state.attempts.find(a => a.serial === clean);
+      const externalOwner = LOCKED_EXTERNAL_SERIALS[clean];
+
+      const statusBox = document.getElementById('serialStatusBox');
+      const badge = document.getElementById('entryModeBadge');
+      const saveBtn = document.getElementById('btnSaveScore');
+
+      if (externalOwner && externalOwner !== userId) {
+        state.isLockedByOther = true;
+        state.isEditMode = false;
+        statusBox.className = 'rounded-xl p-3 text-sm bg-rose-50 border border-rose-200 text-rose-800';
+        statusBox.textContent = `ล็อกสิทธิ์แล้ว: รหัส ${clean} ถูกลงทะเบียนกับบัญชี LINE อื่น (${externalOwner}) เพื่อป้องกันการใช้ซ้ำ`;
+        statusBox.classList.remove('hidden');
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 shrink-0';
+        badge.textContent = 'ไม่มีสิทธิ์แก้ไข';
+        saveBtn.disabled = true;
+        saveBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      } else if (existing && existing.ownerId !== userId) {
+        state.isLockedByOther = true;
+        state.isEditMode = false;
+        statusBox.className = 'rounded-xl p-3 text-sm bg-rose-50 border border-rose-200 text-rose-800';
+        statusBox.textContent = `ล็อกสิทธิ์แล้ว: รหัส ${clean} เป็นของบัญชี ${existing.ownerId} บัญชีปัจจุบันไม่สามารถแก้ไขได้`;
+        statusBox.classList.remove('hidden');
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 shrink-0';
+        badge.textContent = 'ไม่มีสิทธิ์แก้ไข';
+        saveBtn.disabled = true;
+        saveBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      } else if (existing && existing.ownerId === userId) {
+        state.isLockedByOther = false;
+        state.isEditMode = true;
+        state.currentScores = { ...existing.scores };
+        state.currentBookMax = { ...existing.max };
+        statusBox.className = 'rounded-xl p-3 text-sm bg-amber-50 border border-amber-200 text-amber-900';
+        statusBox.textContent = `พบข้อมูลเดิมของบัญชีคุณ (อัปเดตล่าสุด ${existing.updatedAt}) สามารถแก้ไขคะแนนแล้วบันทึกทับได้`;
+        statusBox.classList.remove('hidden');
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 shrink-0';
+        badge.textContent = 'แก้ไขคะแนนเดิม';
+        saveBtn.disabled = false;
+        saveBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      } else {
+        state.isLockedByOther = false;
+        state.isEditMode = false;
+        // Initialize sensible default scores
+        const initScores = {};
+        SKILLS.forEach(s => { initScores[s.key] = Math.max(0, parsed.max[s.key] - 1); });
+        state.currentScores = initScores;
+        statusBox.className = 'rounded-xl p-3 text-sm bg-emerald-50 border border-emerald-200 text-emerald-800';
+        statusBox.textContent = `รหัส ${clean} พร้อมใช้งาน! เมื่อบันทึกแล้วระบบจะผูกสิทธิ์กับบัญชี ${userId} ทันที`;
+        statusBox.classList.remove('hidden');
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-700 shrink-0';
+        badge.textContent = 'ลงทะเบียนใหม่';
+        saveBtn.disabled = false;
+        saveBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+
+      renderEntryForm();
+    }
+
+    function renderEntryForm() {
+      document.getElementById('serialInput').value = state.currentSerial;
+      document.getElementById('detectedBookName').textContent = state.currentTitle;
+      const maxTotal = SKILLS.reduce((sum, s) => sum + state.currentBookMax[s.key], 0);
+      document.getElementById('detectedBookMeta').textContent = `รวม ${maxTotal} ข้อ • แบ่ง 8 ทักษะ`;
+      document.getElementById('liveMaxScore').textContent = maxTotal;
+
+      const list = document.getElementById('skillInputsList');
+      list.innerHTML = '';
+
+      SKILLS.forEach(skill => {
+        const maxVal = state.currentBookMax[skill.key];
+        const curVal = Math.min(state.currentScores[skill.key] ?? 0, maxVal);
+        state.currentScores[skill.key] = curVal;
+
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-800">${skill.code} • ${skill.name}</span>
+            <span class="text-sm font-bold text-blue-600"><span id="val_${skill.key}">${curVal}</span> / ${maxVal}</span>
+          </div>
+          <input type="range" min="0" max="${maxVal}" value="${curVal}" data-skill="${skill.key}" ${state.isLockedByOther ? 'disabled' : ''} class="skill-slider w-full cursor-pointer" />
+        `;
+        list.appendChild(card);
+      });
+
+      updateLiveScoreTotal();
+
+      list.querySelectorAll('.skill-slider').forEach(slider => {
+        slider.addEventListener('input', e => {
+          const k = e.target.dataset.skill;
+          const v = parseInt(e.target.value, 10);
+          state.currentScores[k] = v;
+          document.getElementById(`val_${k}`).textContent = v;
+          updateLiveScoreTotal();
+        });
+      });
+    }
+
+    function updateLiveScoreTotal() {
+      const total = SKILLS.reduce((sum, s) => sum + (state.currentScores[s.key] || 0), 0);
+      document.getElementById('liveTotalScore').textContent = total;
+    }
+
+    function computeAnalytics() {
+      const filtered = state.filter === 'all'
+        ? state.attempts
+        : state.attempts.filter(a => a.series === state.filter);
+
+      let totalQ = 0;
+      let totalCorrect = 0;
+      const skillCorrect = {};
+      const skillMax = {};
+      SKILLS.forEach(s => { skillCorrect[s.key] = 0; skillMax[s.key] = 0; });
+
+      filtered.forEach(att => {
+        SKILLS.forEach(s => {
+          const c = att.scores[s.key] || 0;
+          const m = att.max[s.key] || 0;
+          skillCorrect[s.key] += c;
+          skillMax[s.key] += m;
+          totalCorrect += c;
+          totalQ += m;
+        });
+      });
+
+      const pctBySkill = {};
+      SKILLS.forEach(s => {
+        pctBySkill[s.key] = skillMax[s.key] > 0
+          ? Math.round((skillCorrect[s.key] / skillMax[s.key]) * 100)
+          : 0;
+      });
+
+      // Strict school-separated readiness (Chula uses ONLY Chula sets; Kaset uses ONLY Kaset sets)
+      const chulaWeights = { s1: 1.4, s2: 1.1, s3: 1.0, s4: 1.5, s5: 1.3, s6: 1.3, s7: 0.7, s8: 0.9 };
+      const kasetWeights = { s1: 1.0, s2: 0.9, s3: 1.1, s4: 0.7, s5: 1.5, s6: 1.2, s7: 1.5, s8: 1.4 };
+
+      function calcSchoolStats(seriesName, weights) {
+        const list = state.attempts.filter(a => a.series === seriesName);
+        if (list.length === 0) return { pctBySkill: null, ready: null, count: 0 };
+        const sCor = {}, sMax = {}, sPct = {};
+        SKILLS.forEach(s => { sCor[s.key] = 0; sMax[s.key] = 0; });
+        list.forEach(att => {
+          SKILLS.forEach(s => {
+            sCor[s.key] += att.scores[s.key] || 0;
+            sMax[s.key] += att.max[s.key] || 0;
+          });
+        });
+        let wSum = 0, wTotal = 0;
+        SKILLS.forEach(s => {
+          sPct[s.key] = sMax[s.key] > 0 ? Math.round((sCor[s.key] / sMax[s.key]) * 100) : 0;
+          if (sMax[s.key] > 0) {
+            wSum += sPct[s.key] * weights[s.key];
+            wTotal += weights[s.key];
+          }
+        });
+        return {
+          pctBySkill: sPct,
+          ready: wTotal > 0 ? Math.round(wSum / wTotal) : 0,
+          count: list.length
+        };
+      }
+
+      const overallAcc = totalQ > 0 ? Math.round((totalCorrect / totalQ) * 100) : 0;
+      const chulaStats = calcSchoolStats('chula', chulaWeights);
+      const kasetStats = calcSchoolStats('kaset', kasetWeights);
+
+      return {
+        filtered, totalQ, totalCorrect, overallAcc, skillCorrect, skillMax, pctBySkill,
+        chulaReady: chulaStats.ready, chulaPctBySkill: chulaStats.pctBySkill, chulaCount: chulaStats.count,
+        kasetReady: kasetStats.ready, kasetPctBySkill: kasetStats.pctBySkill, kasetCount: kasetStats.count
+      };
+    }
+
+    function readinessLabel(pct) {
+      if (pct >= 80) return 'พร้อมสอบสูงมาก';
+      if (pct >= 65) return 'ใกล้เกณฑ์เป้าหมาย';
+      return 'ควรปูพื้นฐานเพิ่ม';
+    }
+
+    function renderDashboard() {
+      const data = computeAnalytics();
+      document.getElementById('filteredCountText').textContent = `${data.filtered.length} ชุดที่บันทึกแล้ว`;
+      document.getElementById('kpiTotalQ').textContent = data.totalQ;
+      document.getElementById('kpiTotalSets').textContent = `จาก ${data.filtered.length} ชุดฝึก`;
+      document.getElementById('kpiTotalCorrect').textContent = data.totalCorrect;
+      document.getElementById('kpiAccuracy').textContent = `ความแม่นยำ ${data.overallAcc}%`;
+      document.getElementById('kpiChulaReady').textContent = data.chulaReady !== null ? data.chulaReady : '-';
+      document.getElementById('kpiChulaBadge').textContent = data.chulaReady !== null ? `${readinessLabel(data.chulaReady)} (${data.chulaCount} ชุด)` : 'ยังไม่มีชุดจุฬาฯ';
+      document.getElementById('kpiKasetReady').textContent = data.kasetReady !== null ? data.kasetReady : '-';
+      document.getElementById('kpiKasetBadge').textContent = data.kasetReady !== null ? `${readinessLabel(data.kasetReady)} (${data.kasetCount} ชุด)` : 'ยังไม่มีชุดเกษตรฯ';
+
+      // Skill pills
+      const grid = document.getElementById('skillGrid');
+      grid.innerHTML = '';
+      SKILLS.forEach(s => {
+        const pct = data.pctBySkill[s.key];
+        const tierColor = pct >= 80
+          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+          : pct >= 60
+            ? 'bg-amber-50 border-amber-200 text-amber-800'
+            : 'bg-rose-50 border-rose-200 text-rose-700';
+        const div = document.createElement('div');
+        div.className = `rounded-xl p-2.5 border ${tierColor}`;
+        div.innerHTML = `
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span>${s.code}</span>
+            <span>${pct}%</span>
+          </div>
+          <p class="text-[11px] truncate mt-0.5">${s.name}</p>
+          <p class="text-[10px] opacity-80">${data.skillCorrect[s.key]}/${data.skillMax[s.key]} ข้อ</p>
+        `;
+        grid.appendChild(div);
+      });
+
+      // Recommendation text
+      const sorted = [...SKILLS].sort((a, b) => data.pctBySkill[a.key] - data.pctBySkill[b.key]);
+      const weakest = sorted[0];
+      const strongest = sorted[sorted.length - 1];
+      const weakPct = data.pctBySkill[weakest.key];
+      const strongPct = data.pctBySkill[strongest.key];
+
+      const recoText = data.filtered.length === 0
+        ? 'ยังไม่มีข้อมูลในหมวดที่เลือก กรุณากรอกคะแนนชุดแรกเพื่อดูคำแนะนำรายบุคคลค่ะ'
+        : `จุดแข็งเด่นที่สุดคือ ${strongest.code} (${strongest.name}: ${strongPct}%) ส่วนด้านที่ควรเสริมด่วนคือ ${weakest.code} (${weakest.name}: ${weakPct}%) แนะนำให้เสริมด้วยสมุดฝึกแยกสกิล Sky Blue (${weakest.code}) วันละ 5–10 ข้อค่ะ`;
+      document.getElementById('recoText').textContent = recoText;
+
+      // Update Flex preview values too
+      document.getElementById('flexTotalText').textContent = `${data.totalQ} ข้อ (ถูก ${data.totalCorrect} ข้อ • ${data.overallAcc}%)`;
+      document.getElementById('flexChulaText').textContent = data.chulaReady !== null ? `${data.chulaReady}%` : '-';
+      document.getElementById('flexKasetText').textContent = data.kasetReady !== null ? `${data.kasetReady}%` : '-';
+      document.getElementById('flexWeakText').textContent = `ด้านที่ควรเสริม: ${weakest.code} ${weakest.name} (${weakPct}%)`;
+
+      // History list
+      const hist = document.getElementById('historyList');
+      hist.innerHTML = '';
+      if (data.filtered.length === 0) {
+        hist.innerHTML = '<p class="text-sm text-slate-500 text-center py-4">ยังไม่มีชุดข้อสอบในตัวกรองนี้</p>';
+      } else {
+        const userId = currentUser().id;
+        [...data.filtered].reverse().forEach(att => {
+          const cSum = SKILLS.reduce((sum, s) => sum + (att.scores[s.key] || 0), 0);
+          const mSum = SKILLS.reduce((sum, s) => sum + (att.max[s.key] || 0), 0);
+          const pct = mSum > 0 ? Math.round((cSum / mSum) * 100) : 0;
+          const isOwner = att.ownerId === userId;
+          const pillBg = att.series === 'chula'
+            ? 'bg-pink-100 text-pink-700'
+            : att.series === 'kaset'
+              ? 'bg-emerald-100 text-emerald-700'
+              : 'bg-sky-100 text-sky-700';
+
+          const row = document.createElement('div');
+          row.className = 'p-3 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2';
+          row.innerHTML = `
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-sm text-slate-900">${att.title}</span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold ${pillBg}">${att.serial}</span>
+              </div>
+              <p class="text-xs text-slate-500">บันทึกเมื่อ ${att.updatedAt} • เจ้าของสิทธิ์: ${att.ownerId}</p>
+            </div>
+            <div class="flex items-center justify-between sm:justify-end gap-3">
+              <div class="text-left sm:text-right">
+                <p class="text-sm font-bold text-slate-900">${cSum} / ${mSum} ข้อ</p>
+                <p class="text-xs font-semibold text-emerald-600">${pct}%</p>
+              </div>
+              <button data-edit-serial="${att.serial}" type="button" class="edit-attempt-btn px-3 py-1.5 rounded-lg text-xs font-semibold border ${isOwner ? 'border-slate-300 text-slate-700 hover:bg-slate-100' : 'border-rose-200 text-rose-500 bg-rose-50'}">
+                ${isOwner ? 'แก้ไขคะแนน' : 'ถูกล็อก'}
+              </button>
+            </div>
+          `;
+          hist.appendChild(row);
+        });
+
+        hist.querySelectorAll('.edit-attempt-btn').forEach(btn => {
+          btn.addEventListener('click', e => {
+            const serial = e.currentTarget.dataset.editSerial;
+            switchTab('entry');
+            inspectSerial(serial);
+          });
+        });
+      }
+
+      renderChart(data);
+    }
+
+    function renderChart(data) {
+      const ctx = document.getElementById('mainChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+
+      const labels = SKILLS.map(s => `${s.code} ${s.name.split(' ')[0]}`);
+      const values = SKILLS.map(s => data.pctBySkill[s.key]);
+
+      if (state.chartType === 'radar') {
+        const datasets = [];
+        if (state.filter === 'all' && data.chulaPctBySkill && data.kasetPctBySkill) {
+          datasets.push({
+            label: 'สาธิตจุฬาฯ (%)',
+            data: SKILLS.map(s => data.chulaPctBySkill[s.key]),
+            backgroundColor: 'rgba(236, 72, 153, 0.16)',
+            borderColor: '#ec4899',
+            borderWidth: 2.5,
+            pointBackgroundColor: '#ec4899'
+          });
+          datasets.push({
+            label: 'สาธิตเกษตรฯ (%)',
+            data: SKILLS.map(s => data.kasetPctBySkill[s.key]),
+            backgroundColor: 'rgba(16, 185, 129, 0.16)',
+            borderColor: '#10b981',
+            borderWidth: 2.5,
+            pointBackgroundColor: '#10b981'
+          });
+        } else {
+          const lineColor = state.filter === 'chula' ? '#ec4899' : state.filter === 'kaset' ? '#10b981' : '#2563eb';
+          const fillCol = state.filter === 'chula' ? 'rgba(236, 72, 153, 0.2)' : state.filter === 'kaset' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(37, 99, 235, 0.2)';
+          datasets.push({
+            label: state.filter === 'chula' ? 'สาธิตจุฬาฯ (%)' : state.filter === 'kaset' ? 'สาธิตเกษตรฯ (%)' : 'คะแนนของน้อง (%)',
+            data: values,
+            backgroundColor: fillCol,
+            borderColor: lineColor,
+            borderWidth: 2.5,
+            pointBackgroundColor: lineColor
+          });
+        }
+        datasets.push({
+          label: 'เกณฑ์พร้อมสอบ (80%)',
+          data: SKILLS.map(() => 80),
+          backgroundColor: 'rgba(100, 116, 139, 0.05)',
+          borderColor: '#64748b',
+          borderDash: [5, 5],
+          borderWidth: 1.5,
+          pointRadius: 0
+        });
+        chartInstance = new Chart(ctx, {
+          type: 'radar',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              r: { min: 0, max: 100, ticks: { stepSize: 20 } }
+            }
+          }
+        });
+      } else if (state.chartType === 'bar') {
+        chartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: 'ความแม่นยำรายทักษะ (%)',
+              data: values,
+              backgroundColor: values.map(v => v >= 80 ? '#10b981' : v >= 60 ? '#f59e0b' : '#f43f5e'),
+              borderRadius: 6
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { x: { min: 0, max: 100 } },
+            plugins: { legend: { display: false } }
+          }
+        });
+      } else {
+        const trendLabels = data.filtered.map(a => a.title);
+        const trendValues = data.filtered.map(a => {
+          const c = SKILLS.reduce((s, k) => s + (a.scores[k.key] || 0), 0);
+          const m = SKILLS.reduce((s, k) => s + (a.max[k.key] || 0), 0);
+          return m > 0 ? Math.round((c / m) * 100) : 0;
+        });
+        chartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: trendLabels.length ? trendLabels : ['ยังไม่มีข้อมูล'],
+            datasets: [{
+              label: 'คะแนนรวมรายชุด (%)',
+              data: trendValues.length ? trendValues : [0],
+              borderColor: '#0ea5e9',
+              backgroundColor: 'rgba(14, 165, 233, 0.15)',
+              fill: true,
+              tension: 0.3,
+              borderWidth: 3,
+              pointRadius: 5,
+              pointBackgroundColor: '#0284c7'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { min: 0, max: 100 } }
+          }
+        });
+      }
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      const dashView = document.getElementById('viewDashboard');
+      const entryView = document.getElementById('viewEntry');
+      const dashBtn = document.getElementById('tabDashboardBtn');
+      const entryBtn = document.getElementById('tabEntryBtn');
+
+      if (tab === 'dashboard') {
+        dashView.classList.remove('hidden');
+        entryView.classList.add('hidden');
+        dashBtn.className = 'tab-active py-2 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition';
+        entryBtn.className = 'py-2 px-3 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2 transition';
+        renderDashboard();
+      } else {
+        dashView.classList.add('hidden');
+        entryView.classList.remove('hidden');
+        entryBtn.className = 'tab-active py-2 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition';
+        dashBtn.className = 'py-2 px-3 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2 transition';
+        inspectSerial(state.currentSerial);
+      }
+    }
+
+    // Event Listeners
+    document.getElementById('tabDashboardBtn').addEventListener('click', () => switchTab('dashboard'));
+    document.getElementById('tabEntryBtn').addEventListener('click', () => switchTab('entry'));
+
+    document.getElementById('btnSwitchAccount').addEventListener('click', () => {
+      state.accountIndex = (state.accountIndex + 1) % ACCOUNTS.length;
+      document.getElementById('currentUserLabel').textContent = currentUser().label;
+      showToast(`สลับเป็นบัญชี: ${currentUser().id}`);
+      if (state.activeTab === 'dashboard') renderDashboard();
+      else inspectSerial(state.currentSerial);
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        state.filter = e.currentTarget.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.classList.remove('bg-slate-900', 'text-white');
+        });
+        e.currentTarget.classList.add('bg-slate-900', 'text-white');
+        renderDashboard();
+      });
+    });
+
+    document.querySelectorAll('.chart-tab-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        state.chartType = e.currentTarget.dataset.chart;
+        document.querySelectorAll('.chart-tab-btn').forEach(b => {
+          b.classList.remove('chart-tab-active');
+          b.classList.add('text-slate-600');
+        });
+        e.currentTarget.classList.add('chart-tab-active');
+        e.currentTarget.classList.remove('text-slate-600');
+        renderDashboard();
+      });
+    });
+
+    document.getElementById('btnCheckSerial').addEventListener('click', () => {
+      inspectSerial(document.getElementById('serialInput').value);
+    });
+
+    document.querySelectorAll('.sample-serial').forEach(btn => {
+      btn.addEventListener('click', e => {
+        inspectSerial(e.currentTarget.dataset.sample);
+      });
+    });
+
+    document.getElementById('scoreForm').addEventListener('submit', e => {
+      e.preventDefault();
+      if (state.isLockedByOther) return;
+
+      const now = new Date();
+      const stamp = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      const existingIdx = state.attempts.findIndex(a => a.serial === state.currentSerial);
+
+      const record = {
+        serial: state.currentSerial,
+        title: state.currentTitle,
+        series: state.currentSeries,
+        ownerId: currentUser().id,
+        date: stamp.slice(0, 10),
+        updatedAt: stamp,
+        scores: { ...state.currentScores },
+        max: { ...state.currentBookMax }
+      };
+
+      if (existingIdx >= 0) {
+        state.attempts[existingIdx] = record;
+        showToast(`อัปเดตคะแนน ${record.serial} เรียบร้อยแล้ว`);
+      } else {
+        state.attempts.push(record);
+        showToast(`บันทึกและผูกสิทธิ์ ${record.serial} สำเร็จ!`);
+      }
+
+      saveAttempts();
+      switchTab('dashboard');
+    });
+
+    document.getElementById('btnOpenFlexPreview').addEventListener('click', () => {
+      document.getElementById('flexModal').classList.remove('hidden');
+    });
+    document.getElementById('btnCloseFlexModal').addEventListener('click', () => {
+      document.getElementById('flexModal').classList.add('hidden');
+    });
+    document.getElementById('btnFlexOpenDash').addEventListener('click', () => {
+      document.getElementById('flexModal').classList.add('hidden');
+    });
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      renderDashboard();
+    });
+  </script>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+(function() {
+  const CONFIG = {
+    LIFF_ID: "", // ใส่ LIFF ID เมื่อพร้อมเชื่อมต่อ LINE Login
+    API_BASE: "" // ปล่อยว่างเมื่อรันบน Vercel โดเมนเดียวกัน
+  };
+
+  function getClientId() {
+    let cid = localStorage.getItem('bb_client_id_v1');
+    if (!cid) {
+      cid = 'bb_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem('bb_client_id_v1', cid);
+    }
+    return cid;
+  }
+
+  window.BB_LIVE = {
+    idToken: null,
+    clientId: getClientId(),
+    isLiveBackend: location.protocol.startsWith('http') && !location.hostname.includes('localhost') && !location.hostname.includes('127.0.0.1'),
+    async init() {
+      const params = new URLSearchParams(location.search);
+      const codeParam = params.get('code');
+      const tabParam = params.get('tab');
+      if (CONFIG.LIFF_ID && window.liff) {
+        try {
+          await liff.init({ liffId: CONFIG.LIFF_ID });
+          if (liff.isLoggedIn()) this.idToken = liff.getIDToken();
+        } catch (e) { console.warn('LIFF fallback to client ID:', e); }
+      }
+      if (this.isLiveBackend) {
+        try {
+          const headers = { 'x-bb-client-id': this.clientId };
+          if (this.idToken) headers['Authorization'] = 'Bearer ' + this.idToken;
+          const r = await fetch(CONFIG.API_BASE + '/api/analytics', { headers });
+          if (r.ok) {
+            const data = await r.json();
+            if (Array.isArray(data.attempts) && data.attempts.length > 0 && typeof state !== 'undefined') {
+              state.attempts = data.attempts.map(a => ({
+                serial: a.serial_code,
+                ownerId: a.line_user_id,
+                series: a.book_templates?.series || 'chula',
+                title: a.book_templates?.title || a.book_code,
+                date: (a.submitted_at || '').slice(0, 10),
+                updatedAt: (a.updated_at || '').slice(0, 10),
+                max: {
+                  s1: a.book_templates?.s1_max || 0, s2: a.book_templates?.s2_max || 0,
+                  s3: a.book_templates?.s3_max || 0, s4: a.book_templates?.s4_max || 0,
+                  s5: a.book_templates?.s5_max || 0, s6: a.book_templates?.s6_max || 0,
+                  s7: a.book_templates?.s7_max || 0, s8: a.book_templates?.s8_max || 0
+                },
+                scores: {
+                  s1: a.s1_score, s2: a.s2_score, s3: a.s3_score, s4: a.s4_score,
+                  s5: a.s5_score, s6: a.s6_score, s7: a.s7_score, s8: a.s8_score
+                }
+              }));
+              if (typeof renderDashboard === 'function') renderDashboard();
+            }
+          }
+        } catch (e) { console.warn('Live analytics check skipped:', e); }
+      }
+      if (codeParam && typeof inspectSerial === 'function') {
+        inspectSerial(codeParam);
+        if (typeof switchTab === 'function') switchTab('entry');
+      } else if (tabParam && typeof switchTab === 'function') {
+        switchTab(tabParam);
+      }
+    }
+  };
+  window.addEventListener('DOMContentLoaded', () => window.BB_LIVE.init());
+})();
+</script>
+</body>
+</html>

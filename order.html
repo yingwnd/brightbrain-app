@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BrightBrain — สั่งซื้อชุดข้อสอบ (เลือกหลายชุดได้)</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root {
+    --navy: #003F5C;
+    --ocean: #0076A8;
+    --sky: #E3F1FA;
+    --sky-border: #A2C8E1;
+    --gold: #F5C438;
+    --bg: #F4F8FB;
+    --card: #FFFFFF;
+    --text: #0F2942;
+    --muted: #5A738E;
+    --disabled-bg: #EEF2F6;
+    --disabled-txt: #94A3B8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans Thai", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 115px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .header {
+    background: var(--navy);
+    color: #fff;
+    padding: 18px 18px 20px;
+    border-bottom: 4px solid var(--gold);
+  }
+  .header-top { display: flex; align-items: center; justify-content: space-between; }
+  .brand { font-size: 20px; font-weight: 800; }
+  .brand span { color: var(--gold); }
+  .header-sub { margin-top: 5px; font-size: 13px; color: #CBE7F8; }
+  .container { max-width: 660px; margin: 0 auto; padding: 16px; }
+
+  .step-label {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy);
+    margin: 14px 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .step-num {
+    background: var(--navy);
+    color: #fff;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Step 1: 3 Main Category Buttons */
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .cat-btn {
+    background: var(--card);
+    border: 2px solid var(--sky-border);
+    border-radius: 14px;
+    padding: 12px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .cat-btn.active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+  .cat-btn.active .cat-sub { color: #FDE68A; }
+  .cat-btn.locked {
+    background: var(--disabled-bg);
+    border-color: #CBD5E1;
+    color: var(--disabled-txt);
+    cursor: not-allowed;
+  }
+  .cat-title { font-size: 14px; font-weight: 800; }
+  .cat-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .soon-badge {
+    position: absolute;
+    top: -8px;
+    right: 6px;
+    background: var(--gold);
+    color: var(--navy);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  /* Panel */
+  .panel {
+    background: var(--card);
+    border: 1.5px solid #DCE8F2;
+    border-radius: 16px;
+    padding: 14px;
+    margin-top: 12px;
+  }
+  .quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .q-btn {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1.5px solid var(--ocean);
+    background: var(--sky);
+    color: var(--navy);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .q-btn.clear {
+    border-color: #CBD5E1;
+    background: #F8FAFC;
+    color: var(--muted);
+  }
+
+  /* Multi-select Set Checkboxes */
+  .set-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .set-item {
+    border: 1.5px solid #D5E3EE;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    background: #fff;
+    transition: all 0.12s ease;
+  }
+  .set-item.checked {
+    border-color: var(--navy);
+    background: var(--sky);
+  }
+  .set-item input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--navy);
+    cursor: pointer;
+  }
+  .set-name { font-size: 13.5px; font-weight: 700; color: var(--navy); }
+  .set-price { font-size: 12px; color: var(--ocean); font-weight: 600; }
+
+  /* Skill Drill Selector (S1-S8 -> Difficulty -> Sets) */
+  .sub-select-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .chip {
+    padding: 7px 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--sky-border);
+    background: #fff;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--navy);
+    cursor: pointer;
+  }
+  .chip.active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+
+  /* Selected Summary */
+  .summary-box {
+    background: var(--card);
+    border: 1.5px solid #DCE8F2;
+    border-radius: 16px;
+    padding: 14px;
+    margin-top: 14px;
+  }
+  .summary-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 4px 0;
+    border-bottom: 1px dashed #E2E8F0;
+  }
+  .summary-line:last-child { border-bottom: none; }
+
+  /* Sticky Bottom Bar */
+  .sticky-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: #fff;
+    border-top: 1.5px solid #DCE8F2;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 -4px 16px rgba(0,63,92,0.08);
+    z-index: 50;
+  }
+  .sticky-count { font-size: 12px; color: var(--muted); }
+  .sticky-total { font-size: 20px; font-weight: 800; color: var(--navy); }
+  .sticky-cta {
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sticky-cta:disabled { background: #94A3B8; cursor: not-allowed; }
+
+  /* Checkout Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(15, 41, 66, 0.55);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-sheet {
+    background: #fff;
+    width: 100%; max-width: 660px;
+    max-height: 92vh; overflow-y: auto;
+    border-radius: 22px 22px 0 0;
+    padding: 20px 18px 28px;
+  }
+  .form-group { margin-bottom: 10px; }
+  .form-group label { display: block; font-size: 12.5px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+  .form-group input, .form-group textarea {
+    width: 100%; padding: 10px 12px;
+    border: 1.5px solid #CBD5E1; border-radius: 10px;
+    font-size: 14px; font-family: inherit;
+  }
+  .qr-panel {
+    text-align: center;
+    background: #F8FBFE;
+    border: 2px dashed var(--sky-border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-top: 12px;
+  }
+  .btn-primary {
+    width: 100%; padding: 14px; border: none; border-radius: 14px;
+    background: var(--navy); color: #fff; font-size: 15.5px; font-weight: 700;
+    cursor: pointer; margin-top: 14px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="brand">Bright<span>Brain</span> Shop</div>
+    <span style="font-size:11.5px;background:rgba(255,255,255,0.14);padding:4px 10px;border-radius:999px;">หนังสือพิมพ์สี + คู่มือผู้ปกครอง</span>
+  </div>
+  <div class="header-sub">เลือกหมวดหมู่แล้วติ๊กชุดข้อสอบที่ต้องการได้หลายชุดพร้อมกัน</div>
+</div>
+
+<div class="container">
+  <!-- STEP 1: Choose Category -->
+  <div class="step-label"><span class="step-num">1</span> เลือกประเภทข้อสอบ</div>
+  <div class="cat-grid">
+    <div class="cat-btn active" id="tab-chula" onclick="switchCat('chula')">
+      <div class="cat-title">สาธิตจุฬาฯ</div>
+      <div class="cat-sub">มี 10 ชุด</div>
+    </div>
+    <div class="cat-btn" id="tab-kaset" onclick="switchCat('kaset')">
+      <div class="cat-title">สาธิตเกษตรฯ</div>
+      <div class="cat-sub">มี 5 ชุด</div>
+    </div>
+    <div class="cat-btn" id="tab-skills" onclick="switchCat('skills')">
+      <span class="soon-badge" id="skills-badge">เร็วๆ นี้</span>
+      <div class="cat-title">แบบฝึกแยกสกิล</div>
+      <div class="cat-sub">S1–S8 (ง่าย/กลาง/ยาก)</div>
+    </div>
+  </div>
+
+  <!-- STEP 2: Multi-select Sets -->
+  <div class="step-label"><span class="step-num">2</span> ติ๊กเลือกชุดที่ต้องการ (เลือกได้หลายชุด)</div>
+  <div class="panel" id="selection-panel"></div>
+
+  <!-- Selected Cart Preview -->
+  <div class="summary-box" id="cart-preview" style="display:none;">
+    <div style="font-size:13.5px;font-weight:800;color:var(--navy);margin-bottom:8px;">รายการที่เลือกไว้</div>
+    <div id="cart-lines"></div>
+  </div>
+</div>
+
+<div class="sticky-bar">
+  <div>
+    <div class="sticky-count" id="sticky-count">ยังไม่ได้เลือกชุดข้อสอบ</div>
+    <div class="sticky-total" id="sticky-total">฿0</div>
+  </div>
+  <button class="sticky-cta" id="btn-checkout" disabled onclick="openCheckout()">สรุปยอด &amp; สั่งซื้อ</button>
+</div>
+
+<!-- Checkout Modal -->
+<div class="modal-backdrop" id="checkout-modal">
+  <div class="modal-sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div style="font-size:18px;font-weight:800;color:var(--navy);">ยืนยันคำสั่งซื้อ BrightBrain</div>
+      <button onclick="closeCheckout()" style="border:none;background:#F1F5F9;width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;">×</button>
+    </div>
+    <div id="checkout-form-area">
+      <div id="modal-summary" style="font-size:13px;background:#F8FBFE;padding:10px 12px;border-radius:12px;border:1px solid #DCE8F2;margin-bottom:12px;"></div>
+      <div class="form-group"><label>ชื่อผู้ปกครอง / ผู้รับ *</label><input type="text" id="cust-name" placeholder="เช่น คุณแม่น้องปกป้อง"></div>
+      <div class="form-group"><label>เบอร์โทรศัพท์ *</label><input type="tel" id="cust-phone" placeholder="08X-XXX-XXXX"></div>
+      <div class="form-group"><label>ที่อยู่จัดส่งหนังสือ *</label><textarea id="cust-address" rows="2" placeholder="บ้านเลขที่ ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด รหัสไปรษณีย์"></textarea></div>
+
+      <div class="qr-panel">
+        <div style="font-size:12.5px;font-weight:800;color:var(--navy);margin-bottom:8px;">สแกนพร้อมเพย์เพื่อชำระเงิน (0% ค่าธรรมเนียม)</div>
+        <div id="qrcode-canvas" style="display:inline-block;background:#fff;padding:10px;border-radius:12px;border:1px solid #E2E8F0;"></div>
+        <div id="qr-amount-text" style="font-size:20px;font-weight:800;color:var(--navy);margin-top:8px;"></div>
+        <div id="qr-account-text" style="font-size:12px;color:var(--muted);"></div>
+      </div>
+
+      <button class="btn-primary" onclick="submitOrder()">ส่งรายการสั่งซื้อเข้าแชทแอดมิน</button>
+    </div>
+    <div id="order-success-box" style="display:none;text-align:center;padding:24px 10px;">
+      <div style="font-size:36px;color:#059669;">✓</div>
+      <div style="font-size:18px;font-weight:800;color:var(--navy);margin-top:8px;">บันทึกคำสั่งซื้อเรียบร้อย!</div>
+      <div id="order-ref-text" style="font-size:13.5px;color:var(--ocean);margin-top:6px;font-weight:700;"></div>
+      <button class="btn-primary" onclick="closeCheckout()">กลับหน้าหลัก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =========================================================================
+// ส่วนตั้งค่าร้านค้า (คุณสามารถแก้ไขราคา, เปิด/ปิดสินค้า, เบอร์พร้อมเพย์ตรงนี้ได้เลย)
+// =========================================================================
+const CONFIG = {
+  LIFF_ID: "YOUR_LIFF_ID",
+  PROMPTPAY_ID: "0812345678",
+  PROMPTPAY_NAME: "BrightBrain Official",
+  SHIPPING_FEE: 50,
+  FREE_SHIPPING_MIN: 1000,
+
+  // ตั้งเป็น true เมื่อทำแบบฝึกแยกสกิล S1-S8 เสร็จพร้อมขายแล้ว!
+  SKILLS_ENABLED: false,
+
+  // ราคาต่อ 1 ชุด (บาท) — แก้ตัวเลขตรงนี้ได้เลย
+  PRICE_CHULA_PER_SET: 129,
+  PRICE_CHULA_FULL_10: 1190,  // ราคาพิเศษเมื่อเลือกครบ 10 ชุด
+
+  PRICE_KASET_PER_SET: 159,
+  PRICE_KASET_FULL_5: 750,    // ราคาพิเศษเมื่อเลือกครบ 5 ชุด
+
+  PRICE_SKILL_PER_SET: 99,
+
+  SKILLS: [
+    { id: "S1", name: "S1 การฟังและจับใจความ" },
+    { id: "S2", name: "S2 การสังเกต เหมือน-ต่าง" },
+    { id: "S3", name: "S3 มิติสัมพันธ์และรูปทรง" },
+    { id: "S4", name: "S4 เหตุผล ตรรกะ อนุกรม" },
+    { id: "S5", name: "S5 คณิตศาสตร์เชิงคิดวิเคราะห์" },
+    { id: "S6", name: "S6 ภาษาและการเชื่อมโยง" },
+    { id: "S7", name: "S7 ความจำและสมาธิ" },
+    { id: "S8", name: "S8 ความรู้รอบตัว" }
+  ],
+  DIFFICULTIES: [
+    { id: "easy",   label: "ระดับง่าย (5 ชุด)",   count: 5 },
+    { id: "medium", label: "ระดับกลาง (10 ชุด)", count: 10 },
+    { id: "hard",   label: "ระดับยาก (10 ชุด)",   count: 10 }
+  ]
+};
+
+let activeCat = "chula";
+let activeSkill = "S1";
+let activeDiff = "easy";
+let selectedKeys = new Set(); // e.g., "CU-1", "KU-2", "S1-easy-1"
+let lineUserId = "guest_web";
+
+window.addEventListener("DOMContentLoaded", async () => {
+  if (!CONFIG.SKILLS_ENABLED) {
+    document.getElementById("tab-skills").classList.add("locked");
+  } else {
+    document.getElementById("skills-badge").style.display = "none";
+  }
+  renderSelectionPanel();
+  if (typeof liff !== "undefined" && CONFIG.LIFF_ID !== "YOUR_LIFF_ID") {
+    try {
+      await liff.init({ liffId: CONFIG.LIFF_ID });
+      if (liff.isLoggedIn()) lineUserId = (await liff.getProfile()).userId;
+    } catch (e) {}
+  }
+});
+
+function switchCat(cat) {
+  if (cat === "skills" && !CONFIG.SKILLS_ENABLED) {
+    // Still let user preview the S1-S8 structure, or show locked notice cleanly
+    activeCat = cat;
+  } else {
+    activeCat = cat;
+  }
+  ["chula", "kaset", "skills"].forEach(c => {
+    document.getElementById("tab-" + c).classList.toggle("active", c === activeCat);
+  });
+  renderSelectionPanel();
+}
+
+function renderSelectionPanel() {
+  const panel = document.getElementById("selection-panel");
+
+  if (activeCat === "chula") {
+    let html = `
+      <div class="quick-actions">
+        <button class="q-btn" onclick="selectRange('CU', 1, 10)">เลือกครบทั้ง 10 ชุด (฿${CONFIG.PRICE_CHULA_FULL_10.toLocaleString()})</button>
+        <button class="q-btn" onclick="selectRange('CU', 1, 5)">เลือกชุด 1–5</button>
+        <button class="q-btn clear" onclick="clearPrefix('CU-')">ล้างที่เลือก</button>
+      </div>
+      <div class="set-grid">
+    `;
+    for (let i = 1; i <= 10; i++) {
+      const key = `CU-${i}`;
+      const chk = selectedKeys.has(key);
+      html += `
+        <label class="set-item ${chk ? 'checked' : ''}" onclick="toggleKey('${key}')">
+          <input type="checkbox" ${chk ? 'checked' : ''} onclick="event.stopPropagation();toggleKey('${key}')">
+          <div>
+            <div class="set-name">จุฬาฯ ชุดที่ ${i}</div>
+            <div class="set-price">30 ข้อ • ฿${CONFIG.PRICE_CHULA_PER_SET}</div>
+          </div>
+        </label>
+      `;
+    }
+    html += `</div>`;
+    panel.innerHTML = html;
+  } else if (activeCat === "kaset") {
+    let html = `
+      <div class="quick-actions">
+        <button class="q-btn" onclick="selectRange('KU', 1, 5)">เลือกครบทั้ง 5 ชุด (฿${CONFIG.PRICE_KASET_FULL_5.toLocaleString()})</button>
+        <button class="q-btn clear" onclick="clearPrefix('KU-')">ล้างที่เลือก</button>
+      </div>
+      <div class="set-grid">
+    `;
+    for (let i = 1; i <= 5; i++) {
+      const key = `KU-${i}`;
+      const chk = selectedKeys.has(key);
+      html += `
+        <label class="set-item ${chk ? 'checked' : ''}" onclick="toggleKey('${key}')">
+          <input type="checkbox" ${chk ? 'checked' : ''} onclick="event.stopPropagation();toggleKey('${key}')">
+          <div>
+            <div class="set-name">เกษตรฯ ชุดที่ ${i}</div>
+            <div class="set-price">40 ข้อ • ฿${CONFIG.PRICE_KASET_PER_SET}</div>
+          </div>
+        </label>
+      `;
+    }
+    html += `</div>`;
+    panel.innerHTML = html;
+  } else {
+    // Skills S1-S8 -> Difficulty -> Sets
+    const diffObj = CONFIG.DIFFICULTIES.find(d => d.id === activeDiff);
+    let html = `
+      ${!CONFIG.SKILLS_ENABLED ? `<div style="background:#FFF7DB;border:1px solid #F5C438;color:#78350F;padding:10px 12px;border-radius:10px;font-size:12.5px;font-weight:700;margin-bottom:12px;">กำลังจัดทำชุดฝึกแยกสกิล S1–S8 (เร็วๆ นี้) — คุณแม่สามารถดูโครงสร้างชุดล่วงหน้าได้ค่ะ</div>` : ''}
+      <div style="font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:6px;">เลือกสกิล (S1–S8):</div>
+      <div class="sub-select-row">
+        ${CONFIG.SKILLS.map(s => `<button class="chip ${activeSkill===s.id?'active':''}" onclick="activeSkill='${s.id}';renderSelectionPanel()">${s.name}</button>`).join("")}
+      </div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:6px;">เลือกระดับความยาก:</div>
+      <div class="sub-select-row">
+        ${CONFIG.DIFFICULTIES.map(d => `<button class="chip ${activeDiff===d.id?'active':''}" onclick="activeDiff='${d.id}';renderSelectionPanel()">${d.label}</button>`).join("")}
+      </div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:8px;">เลือกชุด (${diffObj.count} ชุด):</div>
+      <div class="set-grid">
+    `;
+    for (let i = 1; i <= diffObj.count; i++) {
+      const key = `${activeSkill}-${activeDiff}-${i}`;
+      const chk = selectedKeys.has(key);
+      const dis = !CONFIG.SKILLS_ENABLED;
+      html += `
+        <label class="set-item ${chk ? 'checked' : ''}" style="${dis ? 'opacity:0.55;cursor:not-allowed;' : ''}" ${dis ? '' : `onclick="toggleKey('${key}')"`}>
+          <input type="checkbox" ${chk ? 'checked' : ''} ${dis ? 'disabled' : ''} onclick="event.stopPropagation();${dis ? '' : `toggleKey('${key}')`}">
+          <div>
+            <div class="set-name">${activeSkill} (${diffObj.id === 'easy' ? 'ง่าย' : diffObj.id === 'medium' ? 'กลาง' : 'ยาก'}) ชุดที่ ${i}</div>
+            <div class="set-price">${dis ? 'เร็วๆ นี้' : '฿' + CONFIG.PRICE_SKILL_PER_SET}</div>
+          </div>
+        </label>
+      `;
+    }
+    html += `</div>`;
+    panel.innerHTML = html;
+  }
+}
+
+function toggleKey(key) {
+  if (selectedKeys.has(key)) selectedKeys.delete(key);
+  else selectedKeys.add(key);
+  renderSelectionPanel();
+  updateCart();
+}
+
+function selectRange(prefix, start, end) {
+  for (let i = start; i <= end; i++) selectedKeys.add(`${prefix}-${i}`);
+  renderSelectionPanel();
+  updateCart();
+}
+
+function clearPrefix(prefix) {
+  for (const k of Array.from(selectedKeys)) {
+    if (k.startsWith(prefix)) selectedKeys.delete(k);
+  }
+  renderSelectionPanel();
+  updateCart();
+}
+
+function calcSummary() {
+  const cuSets = [], kuSets = [], skSets = [];
+  for (const k of selectedKeys) {
+    if (k.startsWith("CU-")) cuSets.push(Number(k.split("-")[1]));
+    else if (k.startsWith("KU-")) kuSets.push(Number(k.split("-")[1]));
+    else skSets.push(k);
+  }
+  cuSets.sort((a,b) => a - b);
+  kuSets.sort((a,b) => a - b);
+
+  const lines = [];
+  let subtotal = 0;
+  if (cuSets.length === 10) {
+    lines.push({ label: "สาธิตจุฬาฯ ครบชุด 10 เล่ม (ชุดที่ 1–10)", price: CONFIG.PRICE_CHULA_FULL_10 });
+    subtotal += CONFIG.PRICE_CHULA_FULL_10;
+  } else if (cuSets.length > 0) {
+    const p = cuSets.length * CONFIG.PRICE_CHULA_PER_SET;
+    lines.push({ label: `สาธิตจุฬาฯ ${cuSets.length} ชุด (ชุดที่ ${cuSets.join(", ")})`, price: p });
+    subtotal += p;
+  }
+
+  if (kuSets.length === 5) {
+    lines.push({ label: "สาธิตเกษตรฯ ครบชุด 5 เล่ม (ชุดที่ 1–5)", price: CONFIG.PRICE_KASET_FULL_5 });
+    subtotal += CONFIG.PRICE_KASET_FULL_5;
+  } else if (kuSets.length > 0) {
+    const p = kuSets.length * CONFIG.PRICE_KASET_PER_SET;
+    lines.push({ label: `สาธิตเกษตรฯ ${kuSets.length} ชุด (ชุดที่ ${kuSets.join(", ")})`, price: p });
+    subtotal += p;
+  }
+
+  if (skSets.length > 0) {
+    const p = skSets.length * CONFIG.PRICE_SKILL_PER_SET;
+    lines.push({ label: `แบบฝึกแยกสกิล ${skSets.length} ชุด (${skSets.join(", ")})`, price: p });
+    subtotal += p;
+  }
+
+  const totalCount = cuSets.length + kuSets.length + skSets.length;
+  const shipping = (subtotal > 0 && subtotal < CONFIG.FREE_SHIPPING_MIN) ? CONFIG.SHIPPING_FEE : 0;
+  return { lines, totalCount, subtotal, shipping, total: subtotal + shipping };
+}
+
+function updateCart() {
+  const { lines, totalCount, subtotal, shipping, total } = calcSummary();
+  const box = document.getElementById("cart-preview");
+  if (totalCount === 0) {
+    box.style.display = "none";
+    document.getElementById("sticky-count").textContent = "ยังไม่ได้เลือกชุดข้อสอบ";
+    document.getElementById("sticky-total").textContent = "฿0";
+    document.getElementById("btn-checkout").disabled = true;
+    return;
+  }
+  box.style.display = "block";
+  document.getElementById("cart-lines").innerHTML = lines.map(l =>
+    `<div class="summary-line"><span>${l.label}</span><strong>฿${l.price.toLocaleString()}</strong></div>`
+  ).join("") + `<div class="summary-line" style="color:var(--muted);"><span>ค่าจัดส่ง (${subtotal >= CONFIG.FREE_SHIPPING_MIN ? 'ส่งฟรีครบ 1,000฿' : 'เหมาจ่าย'})</span><span>${shipping === 0 ? 'ฟรี' : '฿' + shipping}</span></div>`;
+
+  document.getElementById("sticky-count").textContent = `เลือกแล้ว ${totalCount} ชุด`;
+  document.getElementById("sticky-total").textContent = `฿${total.toLocaleString()}`;
+  document.getElementById("btn-checkout").disabled = false;
+}
+
+// PromptPay EMVCo + Pure-JS QR
+function crc16(str){let c=0xFFFF;for(let i=0;i<str.length;i++){c^=str.charCodeAt(i)<<8;for(let j=0;j<8;j++){c=(c&0x8000)?((c<<1)^0x1021):(c<<1);c&=0xFFFF;}}return c.toString(16).toUpperCase().padStart(4,"0");}
+function tlv(t,v){return t+v.length.toString().padStart(2,"0")+v;}
+function generatePromptPayPayload(target,amount){
+  const clean=target.replace(/[^0-9]/g,"");
+  const tt=(clean.length===10&&clean.startsWith("0"))?tlv("01","0066"+clean.slice(1)):tlv("02",clean);
+  const m=tlv("29",tlv("00","A000000677010111")+tt);
+  const p=tlv("00","01")+tlv("01",amount>0?"12":"11")+m+tlv("53","764")+(amount>0?tlv("54",Number(amount).toFixed(2)):"")+tlv("58","TH")+"6304";
+  return p+crc16(p);
+}
+const QRGen=(function(){const EXP=new Array(256),LOG=new Array(256);for(let i=0,v=1;i<256;i++){EXP[i]=v;LOG[v]=i;v=v<<1;if(v>=256)v^=0x11d;}function rsMul(a,b){return(a&&b)?EXP[(LOG[a]+LOG[b])%255]:0;}function rsPoly(deg){let p=[1];for(let i=0;i<deg;i++){const np=new Array(p.length+1).fill(0);for(let j=0;j<p.length;j++){np[j]^=p[j];np[j+1]^=rsMul(p[j],EXP[i]);}p=np;}return p;}function rsEncode(data,ecLen){const gen=rsPoly(ecLen),res=data.concat(new Array(ecLen).fill(0));for(let i=0;i<data.length;i++){const c=res[i];if(c)for(let j=0;j<gen.length;j++)res[i+j]^=rsMul(gen[j],c);}return res.slice(data.length);}const SPECS=[null,[19,7,[]],[34,10,[]],[55,15,[]],[80,20,[]],[108,26,[]],[136,18,[[2,68]]],[156,20,[[2,78]]],[194,24,[[2,97]]]];const ALIGN=[null,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42]];function encode(text){const bytes=Array.from(new TextEncoder().encode(text));let ver=1;while(ver<=8){if(bytes.length<=SPECS[ver][0]-2)break;ver++;}if(ver>8)ver=8;const size=ver*4+17,spec=SPECS[ver],bits=[],pushBits=(v,l)=>{for(let i=l-1;i>=0;i--)bits.push((v>>i)&1);};pushBits(4,4);pushBits(bytes.length,8);bytes.forEach(b=>pushBits(b,8));const td=spec[0];pushBits(0,Math.min(4,td*8-bits.length));while(bits.length%8)bits.push(0);const data=[];for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=(b<<1)|bits[i+j];data.push(b);}let pad=0;while(data.length<td){data.push(pad++%2?0x11:0xEC);}let cw=[];if(spec[2].length===0){cw=data.concat(rsEncode(data,spec[1]));}else{const bl=[],ec=[];let off=0;const nb=spec[2][0][0],len=spec[2][0][1];for(let b=0;b<nb;b++){const sl=data.slice(off,off+len);off+=len;bl.push(sl);ec.push(rsEncode(sl,spec[1]));}for(let i=0;i<len;i++)bl.forEach(b=>cw.push(b[i]));for(let i=0;i<spec[1];i++)ec.forEach(e=>cw.push(e[i]));}const m=Array.from({length:size},()=>new Array(size).fill(null)),isF=Array.from({length:size},()=>new Array(size).fill(false)),setF=(r,c,v)=>{if(r>=0&&r<size&&c>=0&&c<size){m[r][c]=v;isF[r][c]=true;}};const finder=(r0,c0)=>{for(let r=-1;r<=7;r++)for(let c=-1;c<=7;c++){const v=(r>=0&&r<=6&&c>=0&&c<=6)&&((r===0||r===6||c===0||c===6)||(r>=2&&r<=4&&c>=2&&c<=4));setF(r0+r,c0+c,v?1:0);}};finder(0,0);finder(0,size-7);finder(size-7,0);for(let i=8;i<size-8;i++){setF(6,i,i%2===0?1:0);setF(i,6,i%2===0?1:0);}setF(size-8,8,1);const ap=ALIGN[ver];for(let i=0;i<ap.length;i++)for(let j=0;j<ap.length;j++){if(isF[ap[i]][ap[j]])continue;for(let r=-2;r<=2;r++)for(let c=-2;c<=2;c++)setF(ap[i]+r,ap[j]+c,(Math.abs(r)===2||Math.abs(c)===2||(r===0&&c===0))?1:0);}for(let i=0;i<9;i++){if(!isF[8][i])setF(8,i,0);if(!isF[i][8])setF(i,8,0);}for(let i=0;i<8;i++){if(!isF[8][size-1-i])setF(8,size-1-i,0);if(!isF[size-1-i][8])setF(size-1-i,8,0);}if(ver>=7){for(let i=0;i<18;i++){setF(Math.floor(i/3),size-11+(i%3),0);setF(size-11+(i%3),Math.floor(i/3),0);}}const allBits=[];cw.forEach(c=>{for(let i=7;i>=0;i--)allBits.push((c>>i)&1);});let bi=0,up=true;for(let col=size-1;col>0;col-=2){if(col===6)col--;for(let step=0;step<size;step++){const r=up?(size-1-step):step;for(let dc=0;dc<2;dc++){const c=col-dc;if(!isF[r][c]){const bit=bi<allBits.length?allBits[bi++]:0;m[r][c]=bit^(((r+c)%2===0)?1:0);}}}up=!up;}const fmt=0b111011111000100;const c1=[[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]],c2=[[size-1,8],[size-2,8],[size-3,8],[size-4,8],[size-5,8],[size-6,8],[size-7,8],[8,size-8],[8,size-7],[8,size-6],[8,size-5],[8,size-4],[8,size-3],[8,size-2],[8,size-1]];for(let i=0;i<15;i++){const bit=(fmt>>(14-i))&1;m[c1[i][0]][c1[i][1]]=bit;m[c2[i][0]][c2[i][1]]=bit;}return m;}function renderCanvas(container,text,pxSize=180){const m=encode(text),n=m.length,scale=Math.floor(pxSize/n),real=scale*n;const c=document.createElement("canvas");c.width=real;c.height=real;const ctx=c.getContext("2d");ctx.fillStyle="#FFFFFF";ctx.fillRect(0,0,real,real);ctx.fillStyle="#003F5C";for(let r=0;r<n;r++)for(let col=0;col<n;col++){if(m[r][col])ctx.fillRect(col*scale,r*scale,scale,scale);}container.innerHTML="";container.appendChild(c);}return{renderCanvas};})();
+
+function openCheckout() {
+  const { lines, shipping, total } = calcSummary();
+  document.getElementById("modal-summary").innerHTML = lines.map(l =>
+    `<div style="display:flex;justify-content:space-between;"><span>${l.label}</span><strong>฿${l.price.toLocaleString()}</strong></div>`
+  ).join("") + `<div style="display:flex;justify-content:space-between;color:var(--muted);"><span>ค่าจัดส่ง</span><span>${shipping === 0 ? 'ฟรี' : '฿' + shipping}</span></div>` +
+  `<div style="display:flex;justify-content:space-between;border-top:1px solid #CBD5E1;margin-top:6px;padding-top:6px;font-size:15px;"><strong>ยอดชำระสุทธิ</strong><strong style="color:var(--navy);">฿${total.toLocaleString()}</strong></div>`;
+
+  document.getElementById("qr-amount-text").textContent = `฿${total.toLocaleString()}.00`;
+  document.getElementById("qr-account-text").textContent = `พร้อมเพย์: ${CONFIG.PROMPTPAY_NAME} (${CONFIG.PROMPTPAY_ID})`;
+  QRGen.renderCanvas(document.getElementById("qrcode-canvas"), generatePromptPayPayload(CONFIG.PROMPTPAY_ID, total), 180);
+
+  document.getElementById("checkout-form-area").style.display = "block";
+  document.getElementById("order-success-box").style.display = "none";
+  document.getElementById("checkout-modal").classList.add("open");
+}
+function closeCheckout() { document.getElementById("checkout-modal").classList.remove("open"); }
+
+async function submitOrder() {
+  const name = document.getElementById("cust-name").value.trim();
+  const phone = document.getElementById("cust-phone").value.trim();
+  const addr = document.getElementById("cust-address").value.trim();
+  if (!name || !phone || !addr) { alert("กรุณากรอกชื่อ เบอร์โทร และที่อยู่จัดส่งให้ครบค่ะ"); return; }
+
+  const { lines, total } = calcSummary();
+  const orderRef = "BB-" + Date.now().toString().slice(-6);
+
+  if (window.location.protocol.startsWith("http")) {
+    fetch("/api/create-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        order_ref: orderRef, line_user_id: lineUserId,
+        customer_name: name, phone, shipping_address: addr,
+        delivery_format: "print", items: lines, total_amount: total
+      })
+    }).catch(() => {});
+  }
+
+  if (typeof liff !== "undefined" && liff.isInClient()) {
+    const itemText = lines.map(l => `• ${l.label} (${l.price}฿)`).join("\n");
+    await liff.sendMessages([{
+      type: "text",
+      text: `สั่งซื้อข้อสอบ BrightBrain\nเลขออเดอร์: ${orderRef}\n${itemText}\nยอดโอนรวม: ${total} บาท\nผู้รับ: ${name} (${phone})\nที่อยู่: ${addr}`
+    }]).catch(() => {});
+  }
+
+  document.getElementById("order-ref-text").textContent = `เลขออเดอร์: ${orderRef} • ยอด ฿${total.toLocaleString()}`;
+  document.getElementById("checkout-form-area").style.display = "none";
+  document.getElementById("order-success-box").style.display = "block";
+  selectedKeys.clear();
+  renderSelectionPanel();
+  updateCart();
+}
+</script>
+</body>
+</html>
