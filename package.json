@@ -1,0 +1,9 @@
+{
+  "name": "brightbrain-line-backend",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@line/bot-sdk": "^9.3.0",
+    "@supabase/supabase-js": "^2.45.4"
+  }
+}
