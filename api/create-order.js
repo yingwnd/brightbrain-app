@@ -1,47 +1,40 @@
 const { supabase } = require('./_supabase');
 
-module.exports = async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
+module.exports = async (req, res) => {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   try {
     const {
       order_ref,
-      line_user_id = 'guest_web',
+      line_user_id,
       customer_name,
       phone,
-      email = '',
-      shipping_address = '',
-      delivery_format = 'pdf',
-      items = [],
-      total_amount = 0
+      shipping_address,
+      delivery_format,
+      items,
+      total_amount,
+      slip_image
     } = req.body || {};
 
-    if (!order_ref || !customer_name || !phone || !items.length) {
-      return res.status(400).json({ error: 'Missing required order fields' });
+    if (!order_ref || !customer_name || !phone || !items || !total_amount) {
+      return res.status(400).json({ error: 'ข้อมูลคำสั่งซื้อไม่ครบถ้วนค่ะ' });
     }
 
-    const { data, error } = await supabase
-      .from('orders')
-      .insert([{
-        order_ref,
-        line_user_id,
-        customer_name,
-        phone,
-        email,
-        shipping_address,
-        delivery_format,
-        items,
-        total_amount,
-        status: 'pending_slip_check'
-      }])
-      .select()
-      .single();
+    const { error } = await supabase.from('orders').insert({
+      order_ref: String(order_ref),
+      line_user_id: String(line_user_id || 'guest_web'),
+      customer_name: String(customer_name),
+      phone: String(phone),
+      shipping_address: String(shipping_address || ''),
+      delivery_format: String(delivery_format || 'print'),
+      items,
+      total_amount: Number(total_amount),
+      slip_image: slip_image || null,
+      status: 'pending_slip_check'
+    });
 
     if (error) throw error;
-    return res.status(200).json({ ok: true, order: data });
+    return res.status(200).json({ ok: true, order_ref });
   } catch (err) {
-    console.error('create-order error:', err);
-    return res.status(500).json({ error: err.message });
+    return res.status(400).json({ error: err.message || 'บันทึกออเดอร์ไม่สำเร็จ' });
   }
 };
