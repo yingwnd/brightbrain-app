@@ -347,6 +347,8 @@
       <div style="font-size:36px;color:#059669;">✓</div>
       <div style="font-size:18px;font-weight:800;color:var(--navy);margin-top:8px;">บันทึกคำสั่งซื้อเรียบร้อย!</div>
       <div id="order-ref-text" style="font-size:13.5px;color:var(--ocean);margin-top:6px;font-weight:700;"></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;">ส่งสลิปโอนเงินในแชท LINE OA ได้เลยนะคะ</div>
+      <button type="button" id="btn-copy-order" onclick="copyOrderSummary()" style="margin-top:10px;padding:8px 14px;border-radius:10px;border:1px solid #CBD5E1;background:#F8FAFC;color:var(--navy);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;">คัดลอกสรุปออเดอร์</button>
       <button class="btn-primary" onclick="closeCheckout()">กลับหน้าหลัก</button>
     </div>
   </div>
@@ -357,7 +359,7 @@
 // ส่วนตั้งค่าร้านค้า (คุณสามารถแก้ไขราคา, เปิด/ปิดสินค้า, เบอร์พร้อมเพย์ตรงนี้ได้เลย)
 // =========================================================================
 const CONFIG = {
-  LIFF_ID: "2013082555-RvdLTWuN",
+  LIFF_ID: "2013082555-H58dVH76",
   PROMPTPAY_NAME: "Bright Brain Kids (แม่มณี SCB)",
   SHIPPING_FEE: 29,
   FREE_SHIPPING_MIN_SETS: 5, // สั่ง 5 ชุดขึ้นไป ส่งฟรี!
@@ -449,7 +451,7 @@ function renderSelectionPanel() {
         <label class="set-item ${chk ? 'checked' : ''}" onclick="toggleKey('${key}')">
           <input type="checkbox" ${chk ? 'checked' : ''} onclick="event.stopPropagation();toggleKey('${key}')">
           <div>
-            <div class="set-name">จุฬาฯ ชุดที่ ${i}</div>
+            <div class="set-name">แนวข้อสอบสาธิตจุฬาฯ ชุดที่ ${i}</div>
             <div class="set-price">30 ข้อ • ${IS_PROMO_ACTIVE ? `<span style="text-decoration:line-through;color:#94A3B8;">฿${CONFIG.PRICE_CHULA_REGULAR}</span> <strong style="color:#E11D48;">฿${CONFIG.PRICE_CHULA_PER_SET}</strong>` : `<strong>฿${CONFIG.PRICE_CHULA_PER_SET}</strong>`}</div>
           </div>
         </label>
@@ -472,7 +474,7 @@ function renderSelectionPanel() {
         <label class="set-item ${chk ? 'checked' : ''}" onclick="toggleKey('${key}')">
           <input type="checkbox" ${chk ? 'checked' : ''} onclick="event.stopPropagation();toggleKey('${key}')">
           <div>
-            <div class="set-name">เกษตรฯ ชุดที่ ${i}</div>
+            <div class="set-name">แนวข้อสอบสาธิตเกษตรฯ ชุดที่ ${i}</div>
             <div class="set-price">40 ข้อ • ${IS_PROMO_ACTIVE ? `<span style="text-decoration:line-through;color:#94A3B8;">฿${CONFIG.PRICE_KASET_REGULAR}</span> <strong style="color:#059669;">฿${CONFIG.PRICE_KASET_PER_SET}</strong>` : `<strong>฿${CONFIG.PRICE_KASET_PER_SET}</strong>`}</div>
           </div>
         </label>
@@ -549,20 +551,20 @@ function calcSummary() {
   const lines = [];
   let subtotal = 0;
   if (cuSets.length === 10) {
-    lines.push({ label: "สาธิตจุฬาฯ ครบชุด 10 เล่ม (ชุดที่ 1–10)", price: CONFIG.PRICE_CHULA_FULL_10 });
+    lines.push({ label: "แนวข้อสอบสาธิตจุฬาฯ ครบชุด 10 เล่ม (ชุดที่ 1–10)", price: CONFIG.PRICE_CHULA_FULL_10 });
     subtotal += CONFIG.PRICE_CHULA_FULL_10;
   } else if (cuSets.length > 0) {
     const p = cuSets.length * CONFIG.PRICE_CHULA_PER_SET;
-    lines.push({ label: `สาธิตจุฬาฯ ${cuSets.length} ชุด (ชุดที่ ${cuSets.join(", ")})`, price: p });
+    lines.push({ label: `แนวข้อสอบสาธิตจุฬาฯ ${cuSets.length} ชุด (ชุดที่ ${cuSets.join(", ")})`, price: p });
     subtotal += p;
   }
 
   if (kuSets.length === 5) {
-    lines.push({ label: "สาธิตเกษตรฯ ครบชุด 5 เล่ม (ชุดที่ 1–5)", price: CONFIG.PRICE_KASET_FULL_5 });
+    lines.push({ label: "แนวข้อสอบสาธิตเกษตรฯ ครบชุด 5 เล่ม (ชุดที่ 1–5)", price: CONFIG.PRICE_KASET_FULL_5 });
     subtotal += CONFIG.PRICE_KASET_FULL_5;
   } else if (kuSets.length > 0) {
     const p = kuSets.length * CONFIG.PRICE_KASET_PER_SET;
-    lines.push({ label: `สาธิตเกษตรฯ ${kuSets.length} ชุด (ชุดที่ ${kuSets.join(", ")})`, price: p });
+    lines.push({ label: `แนวข้อสอบสาธิตเกษตรฯ ${kuSets.length} ชุด (ชุดที่ ${kuSets.join(", ")})`, price: p });
     subtotal += p;
   }
 
@@ -617,6 +619,13 @@ function copyAmount() {
     }).catch(() => {});
   }
 }
+function copyOrderSummary() {
+  if (window._lastOrderText && navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(window._lastOrderText).then(() => {
+      document.getElementById("btn-copy-order").textContent = "คัดลอกสรุปออเดอร์แล้ว ✓";
+    }).catch(() => {});
+  }
+}
 function openCheckout() {
   const { lines, shipping, total } = calcSummary();
   document.getElementById("modal-summary").innerHTML = lines.map(l =>
@@ -656,12 +665,10 @@ async function submitOrder() {
     }).catch(() => {});
   }
 
+  const itemText = lines.map(l => `• ${l.label} (${l.price}฿)`).join("\n");
+  window._lastOrderText = `สั่งซื้อข้อสอบ BrightBrain\nเลขออเดอร์: ${orderRef}\n${itemText}\nยอดโอนรวม: ${total} บาท\nผู้รับ: ${name} (${phone})\nที่อยู่: ${addr}`;
   if (typeof liff !== "undefined" && liff.isInClient()) {
-    const itemText = lines.map(l => `• ${l.label} (${l.price}฿)`).join("\n");
-    await liff.sendMessages([{
-      type: "text",
-      text: `สั่งซื้อข้อสอบ BrightBrain\nเลขออเดอร์: ${orderRef}\n${itemText}\nยอดโอนรวม: ${total} บาท\nผู้รับ: ${name} (${phone})\nที่อยู่: ${addr}`
-    }]).catch(() => {});
+    await liff.sendMessages([{ type: "text", text: window._lastOrderText }]).catch(() => {});
   }
 
   document.getElementById("order-ref-text").textContent = `เลขออเดอร์: ${orderRef} • ยอด ฿${total.toLocaleString()}`;
