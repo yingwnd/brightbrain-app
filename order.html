@@ -341,13 +341,22 @@
         <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">โอนแล้วกดปุ่มด้านล่าง แล้วส่งสลิปในแชทแอดมินได้เลยค่ะ</div>
       </div>
 
-      <button class="btn-primary" onclick="submitOrder()">ส่งรายการสั่งซื้อเข้าแชทแอดมิน</button>
+      <div class="form-group" style="margin-top:12px;">
+        <label>แนบสลิปโอนเงิน * <span style="font-weight:400;color:var(--muted);font-size:11.5px;">(ระบบจะลบรูปสลิปหลังจัดส่งเสร็จ)</span></label>
+        <input type="file" id="slip-file" accept="image/*" onchange="handleSlipUpload(event)" style="padding:8px;background:#F8FAFC;">
+        <div id="slip-preview-box" style="display:none;margin-top:8px;text-align:center;">
+          <img id="slip-preview-img" src="" alt="ตัวอย่างสลิป" style="max-height:180px;border-radius:10px;border:1px solid #CBD5E1;">
+          <div id="slip-status-txt" style="font-size:11.5px;color:#059669;font-weight:700;margin-top:4px;"></div>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="btn-submit-order" onclick="submitOrder()">ยืนยันสั่งซื้อ &amp; ส่งสลิป</button>
     </div>
     <div id="order-success-box" style="display:none;text-align:center;padding:24px 10px;">
       <div style="font-size:36px;color:#059669;">✓</div>
       <div style="font-size:18px;font-weight:800;color:var(--navy);margin-top:8px;">บันทึกคำสั่งซื้อเรียบร้อย!</div>
       <div id="order-ref-text" style="font-size:13.5px;color:var(--ocean);margin-top:6px;font-weight:700;"></div>
-      <div style="font-size:12px;color:var(--muted);margin-top:6px;">ส่งสลิปโอนเงินในแชท LINE OA ได้เลยนะคะ</div>
+      <div id="line-send-status" style="font-size:12px;color:var(--muted);margin-top:6px;">ส่งสลิปโอนเงินในแชท LINE OA ได้เลยนะคะ</div>
       <button type="button" id="btn-copy-order" onclick="copyOrderSummary()" style="margin-top:10px;padding:8px 14px;border-radius:10px;border:1px solid #CBD5E1;background:#F8FAFC;color:var(--navy);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;">คัดลอกสรุปออเดอร์</button>
       <button class="btn-primary" onclick="closeCheckout()">กลับหน้าหลัก</button>
     </div>
@@ -619,6 +628,32 @@ function copyAmount() {
     }).catch(() => {});
   }
 }
+
+function handleSlipUpload(evt) {
+  const file = evt.target.files && evt.target.files[0];
+  if (!file) { window._slipBase64 = ""; return; }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const maxDim = 720;
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else { w = Math.round(w * maxDim / h); h = maxDim; }
+      }
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      window._slipBase64 = c.toDataURL("image/jpeg", 0.78);
+      document.getElementById("slip-preview-img").src = window._slipBase64;
+      document.getElementById("slip-preview-box").style.display = "block";
+      document.getElementById("slip-status-txt").textContent = "แนบสลิปเรียบร้อยพร้อมส่ง ✓";
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
 function copyOrderSummary() {
   if (window._lastOrderText && navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(window._lastOrderText).then(() => {
@@ -638,6 +673,10 @@ function openCheckout() {
   document.getElementById("qr-account-text").textContent = `ชื่อบัญชี: ${CONFIG.PROMPTPAY_NAME}`;
   document.getElementById("btn-copy-amt").textContent = "คัดลอกยอดเงิน";
 
+  window._slipBase64 = "";
+  const sf = document.getElementById("slip-file");
+  if (sf) sf.value = "";
+  document.getElementById("slip-preview-box").style.display = "none";
   document.getElementById("checkout-form-area").style.display = "block";
   document.getElementById("order-success-box").style.display = "none";
   document.getElementById("checkout-modal").classList.add("open");
@@ -649,27 +688,56 @@ async function submitOrder() {
   const phone = document.getElementById("cust-phone").value.trim();
   const addr = document.getElementById("cust-address").value.trim();
   if (!name || !phone || !addr) { alert("กรุณากรอกชื่อ เบอร์โทร และที่อยู่จัดส่งให้ครบค่ะ"); return; }
+  if (!window._slipBase64) { alert("กรุณาแนบรูปสลิปโอนเงินก่อนกดยืนยันนะคะ"); return; }
+
+  const btn = document.getElementById("btn-submit-order");
+  btn.disabled = true;
+  btn.textContent = "กำลังบันทึกออเดอร์และสลิป...";
 
   const { lines, total } = calcSummary();
   const orderRef = "BB-" + Date.now().toString().slice(-6);
 
   if (window.location.protocol.startsWith("http")) {
-    fetch("/api/create-order", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        order_ref: orderRef, line_user_id: lineUserId,
-        customer_name: name, phone, shipping_address: addr,
-        delivery_format: "print", items: lines, total_amount: total
-      })
-    }).catch(() => {});
+    try {
+      const apiRes = await fetch("/api/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order_ref: orderRef, line_user_id: lineUserId,
+          customer_name: name, phone, shipping_address: addr,
+          delivery_format: "print", items: lines, total_amount: total,
+          slip_image: window._slipBase64
+        })
+      });
+      const apiData = await apiRes.json().catch(() => ({}));
+      if (!apiRes.ok) {
+        alert("บันทึกออเดอร์ไม่สำเร็จ: " + (apiData.error || apiRes.status));
+        btn.disabled = false;
+        btn.textContent = "ยืนยันสั่งซื้อ & ส่งสลิป";
+        return;
+      }
+    } catch (e) {
+      alert("เชื่อมต่อระบบบันทึกออเดอร์ไม่ได้: " + (e && e.message ? e.message : "Network error"));
+      btn.disabled = false;
+      btn.textContent = "ยืนยันสั่งซื้อ & ส่งสลิป";
+      return;
+    }
   }
+  btn.disabled = false;
+  btn.textContent = "ยืนยันสั่งซื้อ & ส่งสลิป";
 
   const itemText = lines.map(l => `• ${l.label} (${l.price}฿)`).join("\n");
   window._lastOrderText = `สั่งซื้อข้อสอบ BrightBrain\nเลขออเดอร์: ${orderRef}\n${itemText}\nยอดโอนรวม: ${total} บาท\nผู้รับ: ${name} (${phone})\nที่อยู่: ${addr}`;
+  let lineMsgStatus = "กรุณากดปุ่มคัดลอกสรุปออเดอร์ด้านล่างส่งเข้าแชทแอดมินพร้อมสลิปนะคะ";
   if (typeof liff !== "undefined" && liff.isInClient()) {
-    await liff.sendMessages([{ type: "text", text: window._lastOrderText }]).catch(() => {});
+    try {
+      await liff.sendMessages([{ type: "text", text: window._lastOrderText }]);
+      lineMsgStatus = "ส่งสรุปออเดอร์เข้าแชทแอดมินอัตโนมัติแล้ว ✓ (ส่งสลิปต่อในแชทได้เลยค่ะ)";
+    } catch (err) {
+      lineMsgStatus = "ยังไม่สามารถส่งเข้าแชทอัตโนมัติได้ (" + (err && err.message ? err.message : "กรุณาเช็กสิทธิ์ chat_message.write") + ") — กดคัดลอกด้านล่างส่งให้แอดมินได้เลยค่ะ";
+    }
   }
+  document.getElementById("line-send-status").textContent = lineMsgStatus;
 
   document.getElementById("order-ref-text").textContent = `เลขออเดอร์: ${orderRef} • ยอด ฿${total.toLocaleString()}`;
   document.getElementById("checkout-form-area").style.display = "none";
