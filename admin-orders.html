@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BrightBrain — จัดการออเดอร์ & ตรวจสลิป</title>
+<title>BrightBrain — จัดการออเดอร์ &amp; ตรวจสลิป</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root { --navy:#0F2C4C; --bg:#F4F7FB; --card:#FFFFFF; --border:#E2E8F0; --muted:#64748B; --green:#059669; --red:#E11D48; }
@@ -13,7 +13,7 @@
   .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px; }
   h1 { margin:0; font-size:20px; color:var(--navy); }
   .pin-box { background:#fff; border:1px solid var(--border); border-radius:14px; padding:20px; max-width:360px; margin:40px auto; text-align:center; }
-  input { width:100%; padding:10px 12px; border:1.5px solid var(--border); border-radius:10px; font-family:inherit; font-size:15px; margin:10px 0; }
+  input { width:100%; padding:10px 12px; border:1.5px solid var(--border); border-radius:10px; font-family:inherit; font-size:14.5px; margin:8px 0; }
   button { font-family:inherit; font-weight:700; border:none; border-radius:10px; padding:9px 14px; cursor:pointer; font-size:13.5px; }
   .btn-main { background:var(--navy); color:#fff; width:100%; }
   .btn-ship { background:var(--green); color:#fff; }
@@ -26,7 +26,9 @@
   .badge-shipped { background:#D1FAE5; color:#065F46; }
   .slip-img { max-width:240px; width:100%; border-radius:10px; border:1px solid var(--border); margin-top:8px; display:block; }
   .items { font-size:13px; background:#F8FAFC; padding:8px 10px; border-radius:8px; margin:8px 0; }
-  .actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .track-row { display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  .track-input { flex:1; min-width:200px; margin:0; padding:8px 10px; font-size:13.5px; }
+  .actions { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
 </style>
 </head>
 <body>
@@ -85,12 +87,18 @@ function renderOrders(list) {
         <div style="font-size:13px;">
           <strong>ผู้รับ:</strong> ${o.customer_name} (${o.phone})<br>
           <strong>ที่อยู่:</strong> ${o.shipping_address || "-"}<br>
+          ${o.tracking_no ? `<strong>เลขพัสดุ:</strong> ${o.tracking_no}<br>` : ''}
           <span style="font-size:11.5px;color:var(--muted);">สั่งเมื่อ: ${dt}</span>
         </div>
         <div class="items">${itemsHtml}</div>
         ${o.slip_image ? `<img class="slip-img" src="${o.slip_image}" alt="สลิปโอนเงิน">` : `<div style="font-size:12px;color:var(--muted);">${isShipped ? 'ลบรูปสลิปออกจากฐานข้อมูลเรียบร้อยแล้ว' : 'ไม่มีรูปสลิปแนบ'}</div>`}
+        ${!isShipped ? `
+          <div class="track-row">
+            <input type="text" id="track-${o.order_ref}" class="track-input" placeholder="กรอกขนส่ง &amp; เลขพัสดุ (เช่น Flash: TH12345)">
+            <button class="btn-ship" onclick="markShipped('${o.order_ref}')">จัดส่งแล้ว &amp; แจ้งเลขพัสดุ + ลบสลิป</button>
+          </div>
+        ` : ''}
         <div class="actions">
-          ${!isShipped ? `<button class="btn-ship" onclick="markShipped('${o.order_ref}')">จัดส่งแล้ว &amp; ลบสลิป</button>` : ''}
           <button class="btn-del" onclick="deleteOrder('${o.order_ref}')">ลบออเดอร์นี้</button>
         </div>
       </div>
@@ -99,13 +107,19 @@ function renderOrders(list) {
 }
 
 async function markShipped(ref) {
-  if (!confirm(`ยืนยันว่าจัดส่งออเดอร์ ${ref} แล้ว และลบรูปสลิปออกทันที?`)) return;
+  const trackEl = document.getElementById("track-" + ref);
+  const tracking = trackEl ? trackEl.value.trim() : "";
+  if (!confirm(`ยืนยันจัดส่งออเดอร์ ${ref}${tracking ? ' (' + tracking + ')' : ''} และลบรูปสลิปออกทันที?`)) return;
   const res = await fetch("/api/orders", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-admin-pin": savedPin },
-    body: JSON.stringify({ action: "mark_shipped", order_ref: ref })
+    body: JSON.stringify({ action: "mark_shipped", order_ref: ref, tracking_no: tracking })
   });
-  if (res.ok) loadOrders();
+  const data = await res.json().catch(() => ({}));
+  if (res.ok) {
+    alert(data.pushed ? "บันทึกจัดส่ง ลบสลิป และส่งเลขพัสดุเข้าแชท LINE ลูกค้าแล้ว ✓" : "บันทึกจัดส่งและลบสลิปเรียบร้อยแล้ว ✓");
+    loadOrders();
+  }
 }
 
 async function deleteOrder(ref) {
